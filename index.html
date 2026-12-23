@@ -1,0 +1,2079 @@
+<!DOCTYPE html> <!-- Khai báo chuẩn tài liệu HTML5 -->
+<html lang="vi"> <!-- Ngôn ngữ trang là tiếng Việt -->
+
+<head> <!-- Phần khai báo thông tin meta, tiêu đề và CSS -->
+    <meta charset="UTF-8"> <!-- Bảng mã UTF-8 để hiển thị đúng tiếng Việt có dấu -->
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <!-- Tự co giãn giao diện cho vừa màn hình điện thoại/máy tính -->
+    <title>Vượt chướng ngại vật bảo mật</title> <!-- Tên hiển thị trên tab trình duyệt -->
+    <style>
+        /* ===== Giao diện tổng thể & thanh HUD ===== */
+        * {
+            box-sizing: border-box
+                /* Tính width/height bao gồm cả padding và border */
+        }
+
+        body {
+            margin: 0;
+            /* Bỏ lề mặc định của trình duyệt */
+            font-family: Segoe UI, Arial, sans-serif;
+            /* Phông chữ chính */
+            background: #0b1220;
+            /* Màu nền xanh đen */
+            color: #e8eefc;
+            /* Màu chữ trắng xanh dễ đọc */
+            min-height: 100vh;
+            /* Chiều cao tối thiểu bằng cả màn hình */
+            display: flex;
+            /* Dùng flexbox để căn giữa khung game */
+            justify-content: center
+                /* Căn giữa theo chiều ngang */
+        }
+
+        #app {
+            width: 100%;
+            /* Chiếm toàn bộ chiều ngang có thể */
+            max-width: 840px;
+            /* Giới hạn độ rộng tối đa 840px */
+            padding: 16px;
+            /* Khoảng đệm bên trong */
+            position: relative
+                /* Làm gốc tọa độ cho nút loa (#mute) */
+        }
+
+        h1 {
+            text-align: center;
+            /* Căn giữa tiêu đề */
+            margin: 8px 0;
+            /* Khoảng cách trên/dưới */
+            color: #4ff0c0;
+            /* Màu xanh ngọc nổi bật */
+            font-size: 26px
+                /* Cỡ chữ tiêu đề */
+        }
+
+        #mute {
+            position: absolute;
+            /* Đặt nổi ở góc trên bên phải */
+            right: 16px;
+            top: 12px;
+            background: #16213a;
+            /* Nền tối */
+            border: 1px solid #2a3d6e;
+            /* Viền xanh mảnh */
+            color: #fff;
+            border-radius: 8px;
+            /* Bo góc nút */
+            padding: 6px 10px;
+            cursor: pointer;
+            /* Hiện con trỏ bàn tay khi di chuột */
+            font-size: 18px
+        }
+
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+            background: #16213a;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-weight: 600
+        }
+
+        .lvbadge {
+            padding: 1px 10px;
+            border-radius: 99px;
+            color: #000
+        }
+
+        .b0 {
+            background: #7dff9a
+        }
+
+        .b1 {
+            background: #ffd24f
+        }
+
+        .b2 {
+            background: #ff6b81
+        }
+
+        .hud.lv0 .lvbadge {
+            background: #7dff9a
+        }
+
+        .hud.lv1 .lvbadge {
+            background: #ffd24f
+        }
+
+        .hud.lv2 .lvbadge {
+            background: #ff6b81
+        }
+
+        /* ===== Sân chạy ===== */
+        .track {
+            position: relative;
+            height: 230px;
+            margin: 12px 0;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid #2a3d6e;
+            transition: background 1s
+        }
+
+        .track.t0 {
+            background: linear-gradient(#6cc6ff, #d9f3ff 75%)
+        }
+
+        .track.t1 {
+            background: linear-gradient(#ff7a45, #ffd49a 75%)
+        }
+
+        .track.t2 {
+            background: linear-gradient(#04061a, #1d1a5c 75%)
+        }
+
+        .sun {
+            position: absolute;
+            top: 18px;
+            right: 70px;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #fff6b0;
+            box-shadow: 0 0 36px #fff6b0;
+            transition: all 1s
+        }
+
+        .t1 .sun {
+            background: #ff5a2a;
+            box-shadow: 0 0 50px #ff5a2a;
+            top: 80px
+        }
+
+        .t2 .sun {
+            background: #f3f3ff;
+            box-shadow: 0 0 28px #99a;
+            top: 22px
+        }
+
+        .stars {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transition: opacity 1s;
+            background-image: radial-gradient(2px 2px at 20px 30px, #fff, transparent), radial-gradient(2px 2px at 90px 70px, #fff, transparent), radial-gradient(1.5px 1.5px at 160px 20px, #fff, transparent), radial-gradient(2px 2px at 240px 50px, #fff, transparent);
+            background-size: 260px 110px;
+            animation: tw 3s infinite alternate
+        }
+
+        .t2 .stars {
+            opacity: 1
+        }
+
+        @keyframes tw {
+            to {
+                filter: brightness(.5)
+            }
+        }
+
+        .cloud {
+            position: absolute;
+            font-size: 36px;
+            opacity: .9;
+            animation: cl 40s linear infinite
+        }
+
+        .t2 .cloud {
+            opacity: .12
+        }
+
+        @keyframes cl {
+            from {
+                left: 105%
+            }
+
+            to {
+                left: -12%
+            }
+        }
+
+        .layer {
+            position: absolute;
+            left: 0;
+            right: 0;
+            background-repeat: repeat-x;
+            background-size: 600px 100%
+        }
+
+        #far {
+            bottom: 40px;
+            height: 120px;
+            opacity: .9
+        }
+
+        #near {
+            bottom: 40px;
+            height: 85px
+        }
+
+        @keyframes scroll600 {
+            from {
+                background-position-x: 0
+            }
+
+            to {
+                background-position-x: -600px
+            }
+        }
+
+        .ground {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: linear-gradient(#3a4a78, #243158);
+            border-top: 4px solid #4ff0c0
+        }
+
+        .ground::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 16px;
+            height: 4px;
+            background: repeating-linear-gradient(90deg, #fff 0 44px, transparent 44px 100px);
+            opacity: .75
+        }
+
+        @keyframes scroll100 {
+            from {
+                background-position-x: 0
+            }
+
+            to {
+                background-position-x: -100px
+            }
+        }
+
+        .run #far {
+            animation: scroll600 var(--fd, 20s) linear infinite
+        }
+
+        .run #near {
+            animation: scroll600 var(--nd, 10s) linear infinite
+        }
+
+        .run .ground::after {
+            animation: scroll100 var(--gd, .4s) linear infinite
+        }
+
+        /* ===== Nhân vật & chuyển động khớp ===== */
+        #p {
+            position: absolute;
+            /* Định vị nhân vật trên sân chạy */
+            left: 60px;
+            /* Cách mép trái 60px */
+            bottom: 32px;
+            /* Chân chạm sát mặt đường */
+            width: 80px;
+            height: 110px;
+            z-index: 3
+                /* Nằm nổi phía trước chướng ngại vật */
+        }
+
+        .runner {
+            width: 80px;
+            height: 110px;
+            overflow: visible
+                /* Cho phép tay/chân vung ra ngoài khung SVG mà không bị cắt */
+        }
+
+        .runner .th,
+        .runner .sh,
+        .runner .ua,
+        .runner .fa,
+        .runner .tail,
+        .runner .head {
+            transform-box: view-box;
+            /* Cố định hệ tọa độ tâm xoay theo toàn bộ khung SVG */
+            transition: transform .25s ease-out;
+            /* Chuyển đổi tư thế mượt giữa chạy / đứng / nhảy */
+            will-change: transform
+                /* Gợi ý trình duyệt tối ưu hiệu năng hoạt ảnh */
+        }
+
+        .runner .body {
+            animation: none
+                /* Mặc định không nhấp nhô thân */
+        }
+
+        .run .runner .body {
+            animation: bob .32s infinite ease-in-out
+                /* Khi chạy: thân nhấp nhô lên xuống theo nhịp bước */
+        }
+
+        @keyframes bob {
+
+            /* Biên độ nhấp nhô của toàn thân khi chạy */
+            0%,
+            100% {
+                transform: translateY(2.5px)
+            }
+
+            50% {
+                transform: translateY(-2.5px)
+            }
+        }
+
+        .run .legA .th {
+            animation: th .64s infinite linear
+                /* Đùi trước xoay đều liên tục */
+        }
+
+        .run .legA .sh {
+            animation: sh .64s infinite linear
+                /* Cẳng chân trước gập duỗi theo nhịp */
+        }
+
+        .run .legB .th {
+            animation: th .64s infinite linear;
+            /* Đùi sau chạy cùng chu kỳ... */
+            animation-delay: -.32s
+                /* ...nhưng lệch nửa chu kỳ (đối pha chân trước) */
+        }
+
+        .run .legB .sh {
+            animation: sh .64s infinite linear;
+            animation-delay: -.32s
+                /* Cẳng chân sau cũng lệch nửa chu kỳ */
+        }
+
+        .run .armA .ua {
+            animation: ua .64s infinite ease-in-out
+                /* Bắp tay trước đánh ngược nhịp chân */
+        }
+
+        .run .armA .fa {
+            animation: fa .64s infinite ease-in-out
+                /* Cẳng tay trước gập mở */
+        }
+
+        .run .armB .ua {
+            animation: ua .64s infinite ease-in-out;
+            animation-delay: -.32s
+                /* Bắp tay sau lệch nửa chu kỳ */
+        }
+
+        .run .armB .fa {
+            animation: fa .64s infinite ease-in-out;
+            animation-delay: -.32s
+                /* Cẳng tay sau lệch nửa chu kỳ */
+        }
+
+        .run .tail {
+            animation: tail .32s infinite ease-in-out
+                /* Tóc đuôi ngựa / khăn bay phấp phới */
+        }
+
+        .run .head {
+            animation: head .32s infinite ease-in-out
+                /* Đầu hơi gật nhẹ theo nhịp chạy */
+        }
+
+        @keyframes th {
+
+            /* Các mốc góc xoay của khớp đùi trong 1 chu kỳ bước chạy */
+            0% {
+                transform: rotate(-42deg)
+            }
+
+            15% {
+                transform: rotate(-18deg)
+            }
+
+            30% {
+                transform: rotate(12deg)
+            }
+
+            45% {
+                transform: rotate(32deg)
+            }
+
+            60% {
+                transform: rotate(18deg)
+            }
+
+            75% {
+                transform: rotate(-12deg)
+            }
+
+            90% {
+                transform: rotate(-36deg)
+            }
+
+            100% {
+                transform: rotate(-42deg)
+            }
+        }
+
+        @keyframes sh {
+
+            /* Các mốc góc gập của khớp đầu gối (cẳng chân) */
+            0% {
+                transform: rotate(10deg)
+            }
+
+            15% {
+                transform: rotate(22deg)
+            }
+
+            30% {
+                transform: rotate(12deg)
+            }
+
+            45% {
+                transform: rotate(28deg)
+            }
+
+            62% {
+                transform: rotate(82deg)
+            }
+
+            78% {
+                transform: rotate(92deg)
+            }
+
+            92% {
+                transform: rotate(38deg)
+            }
+
+            100% {
+                transform: rotate(10deg)
+            }
+        }
+
+        @keyframes ua {
+
+            /* Góc vung của bắp tay */
+            0% {
+                transform: rotate(38deg)
+            }
+
+            50% {
+                transform: rotate(-48deg)
+            }
+
+            100% {
+                transform: rotate(38deg)
+            }
+        }
+
+        @keyframes fa {
+
+            /* Góc gập của khuỷu tay */
+            0% {
+                transform: rotate(-50deg)
+            }
+
+            50% {
+                transform: rotate(-92deg)
+            }
+
+            100% {
+                transform: rotate(-50deg)
+            }
+        }
+
+        @keyframes tail {
+
+            0%,
+            100% {
+                transform: rotate(-12deg)
+            }
+
+            50% {
+                transform: rotate(14deg)
+            }
+        }
+
+        @keyframes head {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0)
+            }
+
+            50% {
+                transform: translateY(-1px) rotate(2deg)
+            }
+        }
+
+        .idle .ua {
+            transform: rotate(8deg)
+        }
+
+        .idle .fa {
+            transform: rotate(-25deg)
+        }
+
+        .idle .body {
+            animation: breathe 1.8s infinite ease-in-out
+        }
+
+        @keyframes breathe {
+            50% {
+                transform: translateY(1.5px)
+            }
+        }
+
+        #p.jump {
+            animation: jump 1s cubic-bezier(.3, .1, .4, 1) forwards
+        }
+
+        @keyframes jump {
+            0% {
+                transform: translateY(0)
+            }
+
+            45% {
+                transform: translateY(-125px)
+            }
+
+            60% {
+                transform: translateY(-125px)
+            }
+
+            100% {
+                transform: translateY(0)
+            }
+        }
+
+        #p.jump .runner .body,
+        #p.jump .runner * {
+            animation: none !important
+        }
+
+        #p.jump .legA .th {
+            transform: rotate(-72deg)
+        }
+
+        #p.jump .legA .sh {
+            transform: rotate(85deg)
+        }
+
+        #p.jump .legB .th {
+            transform: rotate(22deg)
+        }
+
+        #p.jump .legB .sh {
+            transform: rotate(65deg)
+        }
+
+        #p.jump .armA .ua {
+            transform: rotate(-150deg)
+        }
+
+        #p.jump .armA .fa {
+            transform: rotate(-15deg)
+        }
+
+        #p.jump .armB .ua {
+            transform: rotate(-120deg)
+        }
+
+        #p.jump .armB .fa {
+            transform: rotate(-30deg)
+        }
+
+        #p.jump .tail {
+            transform: rotate(25deg)
+        }
+
+        #p.hit {
+            animation: hit 1s ease-out forwards
+        }
+
+        @keyframes hit {
+            0% {
+                transform: translateX(0)
+            }
+
+            15% {
+                transform: translateX(-30px) rotate(-25deg)
+            }
+
+            35% {
+                transform: translateX(-44px) rotate(-70deg) translateY(10px)
+            }
+
+            75% {
+                transform: translateX(-44px) rotate(-70deg) translateY(10px)
+            }
+
+            100% {
+                transform: translateX(0) rotate(0)
+            }
+        }
+
+        #p.hit .runner * {
+            animation: none !important
+        }
+
+        #p.hit .ua {
+            transform: rotate(-80deg)
+        }
+
+        #p.hit .fa {
+            transform: rotate(-40deg)
+        }
+
+        .hero-pick {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin: 14px 0
+        }
+
+        .hero {
+            background: #0f1a30;
+            border: 3px solid #2a3d6e;
+            border-radius: 14px;
+            padding: 8px 18px 10px;
+            cursor: pointer;
+            color: #e8eefc;
+            font-size: 15px;
+            font-weight: 700;
+            transition: transform .15s
+        }
+
+        .hero:hover {
+            transform: translateY(-3px)
+        }
+
+        .hero.sel {
+            border-color: #4ff0c0;
+            background: #123a3a;
+            box-shadow: 0 0 16px #4ff0c055
+        }
+
+        .hero .runner {
+            display: block;
+            margin: 0 auto;
+            height: 100px;
+            width: 72px
+        }
+
+        .splash {
+            position: relative;
+            overflow: hidden;
+            border-radius: 16px;
+            padding: 30px 16px 28px;
+            text-align: center;
+            background: radial-gradient(circle at 50% 0, #3b4cff55, transparent 60%), linear-gradient(160deg, #0f1b4d, #2a0f4d 60%, #0b1220);
+            border: 1px solid #2a3d6e
+        }
+
+        .spl-title {
+            font-size: 36px;
+            font-weight: 900;
+            line-height: 1.25;
+            background: linear-gradient(90deg, #4ff0c0, #ffd24f, #ff6b81, #4ff0c0);
+            background-size: 300% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: shine 4s linear infinite, pulse 1.4s ease-in-out infinite
+        }
+
+        @keyframes shine {
+            to {
+                background-position: 300% 0
+            }
+        }
+
+        @keyframes pulse {
+            50% {
+                transform: scale(1.04)
+            }
+        }
+
+        .spl-sub {
+            margin: 10px 0 0;
+            color: #b8c6ee;
+            font-size: 16px
+        }
+
+        .spl-road {
+            position: relative;
+            height: 150px;
+            margin: 18px auto 8px;
+            max-width: 540px;
+            overflow: hidden;
+            border-radius: 12px;
+            background: linear-gradient(#1b2d57, #101b36 70%);
+            border: 1px solid #2a3d6e
+        }
+
+        .spl-road::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 24px;
+            background: #243a6b;
+            border-top: 3px solid #4ff0c0
+        }
+
+        .spl-road .rn {
+            position: absolute;
+            bottom: 17px;
+            z-index: 2
+        }
+
+        .spl-road .rn .runner {
+            height: 110px
+        }
+
+        .spl-road .stripes {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 8px;
+            height: 4px;
+            z-index: 1;
+            background: repeating-linear-gradient(90deg, #fff 0 44px, transparent 44px 100px);
+            opacity: .7
+        }
+
+        .run .stripes {
+            animation: scroll100 .4s linear infinite
+        }
+
+        .fl {
+            position: absolute;
+            font-size: 26px;
+            opacity: .7;
+            animation: flt 6s ease-in infinite
+        }
+
+        @keyframes flt {
+            from {
+                transform: translateY(0)
+            }
+
+            to {
+                transform: translateY(-60px);
+                opacity: 0
+            }
+        }
+
+        .btn.big {
+            font-size: 20px;
+            padding: 16px 40px;
+            animation: pulse 1.2s infinite;
+            box-shadow: 0 0 24px #4ff0c088
+        }
+
+        .cd {
+            font-size: 90px;
+            font-weight: 900;
+            color: #4ff0c0;
+            animation: cdpop .8s ease-out
+        }
+
+        .cd.go {
+            color: #ffd24f
+        }
+
+        @keyframes cdpop {
+            from {
+                transform: scale(2.4);
+                opacity: 0
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1
+            }
+        }
+
+        .praise {
+            font-size: 38px;
+            font-weight: 900;
+            margin: 4px 0;
+            background: linear-gradient(90deg, #ffd24f, #ff6b81, #4ff0c0, #ffd24f);
+            background-size: 300% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: shine 3s linear infinite, pulse 1s ease-in-out infinite
+        }
+
+        .praise2 {
+            font-size: 19px;
+            font-weight: 600;
+            margin: 8px 0 12px;
+            color: #e8eefc;
+            line-height: 1.45
+        }
+
+        .trophy {
+            font-size: 68px;
+            animation: bounce .9s ease-in-out infinite
+        }
+
+        @keyframes bounce {
+            50% {
+                transform: translateY(-12px) rotate(6deg)
+            }
+        }
+
+        .cheer {
+            display: inline-block;
+            animation: bounce .7s ease-in-out infinite
+        }
+
+        .cheer .runner {
+            height: 120px;
+            width: 88px
+        }
+
+        .cheer .ua {
+            transform: rotate(-160deg)
+        }
+
+        .cheer .fa {
+            transform: rotate(-12deg)
+        }
+
+        .cheer .th {
+            transform: rotate(-10deg)
+        }
+
+        .cheer .legB .th {
+            transform: rotate(14deg)
+        }
+
+        .confetti {
+            position: fixed;
+            top: -20px;
+            width: 10px;
+            height: 14px;
+            z-index: 99;
+            pointer-events: none;
+            animation: fall linear forwards
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(112vh) rotate(720deg)
+            }
+        }
+
+        /* ===== Chướng ngại vật ===== */
+        .obs {
+            position: absolute;
+            /* Định vị tự do bên trong sân chạy */
+            left: 100%;
+            /* Mặc định nằm ngoài mép phải */
+            bottom: 38px;
+            /* Đặt chân khối sát mặt đường */
+            z-index: 2;
+            /* Nằm sau nhân vật (#p có z-index: 3) */
+            display: flex;
+            /* Sắp xếp icon và nhãn theo cột */
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            border-radius: 8px;
+            /* Bo góc khối chướng ngại */
+            border: 3px solid #0006;
+            /* Viền tối bán trong suốt */
+            font-size: 34px;
+            text-align: center;
+            background: repeating-linear-gradient(135deg, var(--oc) 0 14px, var(--od) 14px 28px);
+            /* Sọc chéo cảnh báo */
+            box-shadow: 0 6px 0 #0004
+                /* Bóng đổ tạo khối 3D */
+        }
+
+        .obs b {
+            font-size: 34px;
+            /* Kích thước biểu tượng emoji */
+            line-height: 1
+        }
+
+        .obs small {
+            font-size: 10px;
+            /* Nhãn tên ngắn dưới icon */
+            font-weight: 800;
+            background: #000b;
+            /* Nền đen mờ để chữ dễ đọc */
+            color: #fff;
+            border-radius: 5px;
+            padding: 1px 5px;
+            margin: 2px 0 3px;
+            white-space: nowrap
+                /* Không xuống dòng */
+        }
+
+        .obs.s0 {
+            /* Chướng ngại vật màn 1 (Dễ - xanh lá) */
+            --oc: #37c871;
+            --od: #1f9150;
+            width: 66px;
+            height: 62px
+        }
+
+        .obs.s1 {
+            /* Chướng ngại vật màn 2 (Trung bình - vàng cam) */
+            --oc: #ffb92e;
+            --od: #c97d00;
+            width: 74px;
+            height: 72px
+        }
+
+        .obs.s2 {
+            /* Chướng ngại vật màn 3 (Khó - đỏ phát sáng) */
+            --oc: #ff4d6a;
+            --od: #a3122e;
+            width: 84px;
+            height: 82px;
+            box-shadow: 0 0 18px #ff2d55aa, 0 6px 0 #0004
+                /* Đã gộp quy tắc trùng lặp .obs.s2 */
+        }
+
+        .obs.alert {
+            animation: alert .25s 4
+                /* Rung cảnh báo 4 nhịp khi chạm tới nhân vật */
+        }
+
+        @keyframes alert {
+
+            /* Biên độ rung trái/phải */
+            25% {
+                transform: translateX(-4px)
+            }
+
+            75% {
+                transform: translateX(4px)
+            }
+        }
+
+        .obs.knock {
+            /* Hiệu ứng chướng ngại vật văng đi khi nhân vật vấp ngã */
+            transition: transform .6s, opacity .6s;
+            transform: translate(70px, -60px) rotate(80deg);
+            opacity: 0
+        }
+
+        .pop {
+            /* Chữ nổi bay lên trên đầu nhân vật (+điểm, -1 tim, khiên) */
+            position: absolute;
+            z-index: 5;
+            font-size: 24px;
+            font-weight: 900;
+            animation: up 1.1s forwards;
+            pointer-events: none;
+            /* Không chặn thao tác chuột */
+            text-shadow: 0 2px 4px #0008
+        }
+
+        @keyframes up {
+
+            /* Bay lên 70px và mờ dần */
+            to {
+                transform: translateY(-70px);
+                opacity: 0
+            }
+        }
+
+        .flash {
+            animation: fl .5s
+                /* Chớp đỏ toàn sân chạy khi trả lời sai */
+        }
+
+        @keyframes fl {
+
+            0%,
+            60% {
+                box-shadow: inset 0 0 0 999px #ff1e4a55
+            }
+
+            100% {
+                box-shadow: inset 0 0 0 999px transparent
+            }
+        }
+
+        .warn {
+            /* Nhãn cảnh báo góc trên phải sân chạy */
+            position: absolute;
+            right: 14px;
+            top: 10px;
+            z-index: 6;
+            background: #000a;
+            color: #ffd24f;
+            padding: 3px 10px;
+            border-radius: 99px;
+            font-size: 13px;
+            font-weight: 700
+        }
+
+        /* ===== Thẻ câu hỏi ===== */
+        .card {
+            /* Khung chứa nội dung câu hỏi / giới thiệu / kết quả */
+            background: #16213a;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 8px
+        }
+
+        #qarea {
+            min-height: 330px
+                /* Giữ chiều cao tối thiểu để khung không bị giật */
+        }
+
+        .fade {
+            animation: fadein .35s
+                /* Hiệu ứng trượt nhẹ lên và hiện dần */
+        }
+
+        @keyframes fadein {
+            from {
+                opacity: 0;
+                transform: translateY(14px)
+            }
+
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        .tag {
+            /* Nhãn chủ đề câu hỏi (vd: Phishing, Mật khẩu...) */
+            display: inline-block;
+            background: #4ff0c0;
+            color: #062;
+            padding: 2px 10px;
+            border-radius: 99px;
+            font-size: 12px;
+            font-weight: 700
+        }
+
+        .q {
+            /* Nội dung văn bản câu hỏi */
+            font-size: 18px;
+            margin: 10px 0 14px;
+            line-height: 1.4
+        }
+
+        .opt {
+            /* Nút chọn đáp án A/B/C/D */
+            display: block;
+            width: 100%;
+            text-align: left;
+            margin: 8px 0;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 2px solid #2a3d6e;
+            background: #0f1a30;
+            color: #e8eefc;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform .15s, border-color .15s
+        }
+
+        .opt:hover:not(:disabled) {
+            /* Hiệu ứng sáng viền & dịch nhẹ khi rê chuột */
+            border-color: #4ff0c0;
+            transform: translateX(4px)
+        }
+
+        .opt.ok {
+            /* Màu xanh khi là đáp án đúng */
+            background: #0e5a3d;
+            border-color: #4ff0c0
+        }
+
+        .opt.bad {
+            /* Màu đỏ khi người chơi chọn sai */
+            background: #6a1b2b;
+            border-color: #ff5c7a
+        }
+
+        .fb {
+            /* Hộp giải thích kiến thức / gợi ý */
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #0f1a30;
+            border-left: 4px solid #4ff0c0;
+            line-height: 1.45
+        }
+
+        .btn {
+            /* Nút bấm hành động chính */
+            background: #4ff0c0;
+            color: #05231a;
+            border: 0;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            margin: 12px 6px 0
+        }
+
+        .center {
+            text-align: center
+                /* Căn giữa văn bản */
+        }
+
+        .bar {
+            /* Thanh nền tiến độ / thời gian */
+            height: 8px;
+            background: #0f1a30;
+            border-radius: 9px;
+            overflow: hidden;
+            margin-top: 6px
+        }
+
+        .bar i {
+            /* Phần màu chạy bên trong thanh tiến độ */
+            display: block;
+            height: 100%;
+            background: #4ff0c0;
+            width: 0;
+            transition: width .3s
+        }
+
+        .timer i {
+            /* Màu cam cho thanh đếm ngược thời gian */
+            background: #ffb84f;
+            transition: width .25s linear
+        }
+
+        .lvcard {
+            font-size: 64px;
+            /* Icon lớn của màn hình chuyển màn */
+            margin: 0
+        }
+
+        .helpbar {
+            /* Thanh chứa 4 nút quyền trợ giúp */
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px
+        }
+
+        .help {
+            /* Nút từng quyền trợ giúp */
+            background: #0f1a30;
+            color: #ffd24f;
+            border: 2px solid #5a4a1a;
+            border-radius: 99px;
+            padding: 6px 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer
+        }
+
+        .help b {
+            /* Vòng tròn hiển thị số lượt còn lại */
+            background: #ffd24f;
+            color: #000;
+            border-radius: 99px;
+            padding: 0 7px;
+            margin-left: 4px
+        }
+
+        .help:hover:not(:disabled) {
+            border-color: #ffd24f
+        }
+
+        .help:disabled {
+            /* Làm mờ nút khi hết lượt */
+            opacity: .4;
+            cursor: not-allowed
+        }
+
+        .help.on {
+            /* Trạng thái nổi bật khi Khiên đang bật */
+            background: #1b4a6b;
+            color: #fff;
+            border-color: #6cc6ff
+        }
+
+        .run-msg {
+            padding: 40px 10px
+                /* Khoảng đệm cho thông báo "Đang chạy..." */
+        }
+
+        .dots {
+            display: inline-block;
+            animation: bl 1s infinite
+                /* Hiệu ứng nhấp nháy dấu ba chấm */
+        }
+
+        @keyframes bl {
+            50% {
+                opacity: .2
+            }
+        }
+
+        table {
+            /* Bảng tổng kết số câu đúng theo từng màn */
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            font-size: 14px
+        }
+
+        td,
+        th {
+            border-bottom: 1px solid #2a3d6e;
+            padding: 5px
+        }
+
+        .rank-table {
+            margin: 10px auto 16px;
+            max-width: 560px;
+            text-align: left
+        }
+
+        .rank-table th {
+            color: #ffd24f
+        }
+
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin: 12px 0
+        }
+
+        .text-input {
+            min-width: 180px;
+            padding: 10px 12px;
+            border: 2px solid #2a3d6e;
+            border-radius: 8px;
+            background: #0f1a30;
+            color: #e8eefc;
+            font-size: 16px
+        }
+
+        .status {
+            min-height: 1.4em;
+            color: #ffd24f
+        }
+
+        .ai-explanation {
+            margin-top: 8px;
+            padding: 10px 12px;
+            border-left: 4px solid #b58bff;
+            border-radius: 8px;
+            background: #0f1a30;
+            text-align: left;
+            white-space: pre-wrap;
+            line-height: 1.5
+        }
+
+        .ai-explanation:empty {
+            display: none
+        }
+
+        .rank-wrap {
+            max-height: 260px;
+            overflow-y: auto;
+            margin: 8px auto 10px;
+            max-width: 600px
+        }
+
+        .rank-table {
+            margin: 0 auto;
+            width: 100%
+        }
+
+        .rank-table tr.rank-me td {
+            background: #123a3a;
+            color: #4ff0c0;
+            font-weight: 700
+        }
+
+        .rank-meta {
+            margin: 4px 0 8px;
+            color: #b8c6ee;
+            font-size: 13px
+        }
+    </style>
+</head>
+
+<body> <!-- Phần nội dung hiển thị của trang web -->
+    <div id="app"> <!-- Khung chứa toàn bộ giao diện ứng dụng -->
+        <button id="mute" onclick="toggleMute()" title="Bật/tắt âm thanh">🔊</button>
+        <!-- Nút bật/tắt âm thanh, bấm sẽ gọi hàm toggleMute() -->
+        <h1>🛡️ Vượt chướng ngại vật bảo mật</h1> <!-- Tiêu đề chính của trò chơi -->
+        <div id="screen"></div>
+        <!-- Vùng màn hình động: JS sẽ tự thay đổi nội dung (màn hình chờ, chọn nhân vật, sân chơi, kết quả...) -->
+    </div>
+    <script>
+        /* ============ ÂM THANH (WebAudio – tự tổng hợp, không cần file) ============ */
+        let ctx = null; // Biến lưu đối tượng AudioContext (bộ xử lý âm thanh của trình duyệt)
+        let muted = false; // Cờ trạng thái tắt tiếng (false = đang bật tiếng, true = đang tắt tiếng)
+        let musicTimer = null; // Biến lưu bộ đếm thời gian phát nhạc nền (để có thể dừng khi cần)
+        let step = 0; // Chỉ số nốt nhạc hiện tại trong giai điệu nhạc nền
+
+        function ac() { // Hàm khởi tạo hoặc kích hoạt lại AudioContext
+            if (!ctx) { // Nếu chưa tạo AudioContext bao giờ
+                const A = window.AudioContext || window.webkitAudioContext; // Lấy lớp AudioContext tương thích trình duyệt
+                if (A) ctx = new A(); // Nếu trình duyệt hỗ trợ thì tạo mới
+            }
+            if (ctx && ctx.state === 'suspended') ctx.resume(); // Nếu âm thanh đang bị tạm dừng (do trình duyệt chặn autoplay) thì phát tiếp
+            return ctx; // Trả về đối tượng AudioContext
+        }
+
+        function tone(f, d, type = 'square', v = .07, delay = 0, slide = 0) { // Hàm phát 1 âm thanh: f=tần số(Hz), d=thời lượng(s), type=dạng sóng, v=âm lượng, delay=trễ, slide=trượt cao độ
+            if (muted) return; // Nếu đang tắt tiếng thì không phát gì
+            const c = ac(); // Lấy AudioContext
+            if (!c) return; // Nếu trình duyệt không hỗ trợ âm thanh thì thoát
+            const o = c.createOscillator(); // Tạo bộ phát sóng âm (oscillator)
+            const g = c.createGain(); // Tạo bộ điều chỉnh âm lượng (gain)
+            const t = c.currentTime + delay; // Tính thời điểm bắt đầu phát (hiện tại + độ trễ)
+            o.type = type; // Gán dạng sóng âm (square, triangle, sine, sawtooth)
+            o.frequency.setValueAtTime(f, t); // Đặt tần số ban đầu tại thời điểm t
+            if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d); // Nếu có hiệu ứng trượt cao độ thì thay đổi tần số dần đến hết d giây
+            g.gain.setValueAtTime(v, t); // Đặt âm lượng ban đầu tại thời điểm t
+            g.gain.exponentialRampToValueAtTime(.0001, t + d); // Giảm dần âm lượng về gần 0 để tiếng kết thúc mượt, không bị "bụp"
+            o.connect(g); // Nối bộ phát sóng vào bộ chỉnh âm lượng
+            g.connect(c.destination); // Nối bộ chỉnh âm lượng ra loa
+            o.start(t); // Bắt đầu phát tại thời điểm t
+            o.stop(t + d); // Dừng phát sau d giây
+        }
+
+        const SFX = { // Đối tượng gom các hiệu ứng âm thanh ngắn (Sound Effects)
+            click: () => tone(520, .07, 'triangle', .06), // Tiếng bấm nút
+            jump: () => { tone(400, .25, 'square', .07, 0, 500); tone(900, .15, 'triangle', .05, .12) }, // Tiếng nhảy (2 nốt trượt lên)
+            hit: () => { tone(220, .45, 'sawtooth', .1, 0, -170); tone(90, .4, 'square', .08, .05) }, // Tiếng vấp ngã/va chạm (trượt xuống)
+            tick: () => tone(1000, .04, 'square', .03), // Tiếng tích tắc khi sắp hết giờ
+            level: () => [523, 659, 784, 1047].forEach((f, n) => tone(f, .18, 'square', .07, n * .12)), // Tiếng lên màn mới (chuỗi 4 nốt đi lên)
+            win: () => [523, 659, 784, 659, 784, 1047, 1319].forEach((f, n) => tone(f, .2, 'square', .07, n * .12)), // Nhạc chúc mừng chiến thắng
+            lose: () => [392, 330, 262, 196].forEach((f, n) => tone(f, .3, 'sawtooth', .07, n * .22)) // Nhạc buồn khi thua cuộc
+        };
+
+        const SCALE = [262, 294, 330, 392, 440, 392, 330, 294, 262, 330, 392, 523, 440, 392, 330, 294]; // Mảng tần số các nốt nhạc cho giai điệu nền khi chạy đua
+        const WAIT_SCALE = [262, 330, 392, 523, 392, 330, 294, 349, 440, 523, 440, 349, 330, 392, 494, 392]; // Giai điệu nhạc nền nhẹ nhàng cho trang chuẩn bị xuất phát
+
+        function music(on) { // Hàm bật nhạc nền: false = tắt, 'wait' = nhạc chờ/chuẩn bị xuất phát, true = nhạc chạy đua
+            clearInterval(musicTimer); // Xóa bộ lặp nhạc cũ (nếu có) để tránh phát chồng nhiều luồng
+            musicTimer = null; // Đặt lại biến quản lý bộ lặp về rỗng
+            if (!on) return; // Nếu yêu cầu tắt nhạc thì dừng ở đây
+            const c = ac(); // Khởi tạo hoặc kích hoạt lại AudioContext
+            const wait = on === 'wait'; // true nếu đang phát nhạc trang chuẩn bị xuất phát
+            const notes = wait ? WAIT_SCALE : SCALE; // Chọn mảng nốt nhạc tương ứng
+            const tempo = wait ? 360 : 230; // Nhạc chuẩn bị chậm rãi (360ms), nhạc chơi dồn dập (230ms)
+            step = 0; // Bắt đầu lại từ nốt đầu tiên khi đổi chế độ nhạc
+            musicTimer = setInterval(() => { // Lặp lại theo nhịp để phát từng nốt nhạc
+                if (muted || !c || c.state !== 'running') return; // Bỏ qua nếu đang tắt tiếng hoặc trình duyệt chưa mở khóa âm thanh
+                const f = notes[step % notes.length]; // Lấy tần số nốt tiếp theo theo vòng lặp
+                if (wait) { // Nhạc nền trang chuẩn bị xuất phát: tươi vui, nhẹ nhàng
+                    tone(f, .3, 'sine', .045); // Nốt giai điệu chính mềm mại
+                    if (step % 4 === 0) tone(f / 2, .55, 'triangle', .03); // Bass nền nhẹ mỗi 4 phách
+                    if (step % 8 === 0) tone(f * 1.5, .45, 'sine', .018, .04); // Hòa âm nhẹ tạo cảm giác hào hứng chờ xuất phát
+                } else { // Nhạc chơi chính
+                    tone(f, .22, 'triangle', .035); // Phát nốt giai điệu chính
+                    if (step % 4 === 0) tone(f / 2, .4, 'sine', .05); // Cứ mỗi 4 phách thì phát thêm 1 nốt bass trầm hơn 1 quãng tám
+                }
+                step++; // Tăng chỉ số nốt lên 1
+            }, tempo);
+        }
+
+        function toggleMute() { // Hàm xử lý khi bấm nút loa để bật/tắt âm thanh
+            muted = !muted; // Đảo ngược trạng thái tắt/bật tiếng
+            document.getElementById('mute').textContent = muted ? '🔇' : '🔊'; // Đổi biểu tượng loa theo trạng thái mới
+            if (!muted) { ac(); SFX.click(); } // Nếu vừa bật lại tiếng thì kích hoạt AudioContext và phát 1 tiếng click báo hiệu
+        }
+
+        /* ============ NGÂN HÀNG CÂU HỎI: 3 MÀN × 10 CÂU ============ */
+        const LV = [
+            { name: "Màn 1 – Khởi động", sub: "Dễ · Thói quen an toàn cơ bản", icon: "🌤️", time: 25, badge: "DỄ" },
+            { name: "Màn 2 – Tăng tốc", sub: "Trung bình · Chiêu trò lừa đảo phổ biến", icon: "🌇", time: 20, badge: "TRUNG BÌNH" },
+            { name: "Màn 3 – Thử thách đêm", sub: "Khó · Tấn công tinh vi & AI", icon: "🌃", time: 15, badge: "KHÓ" }
+        ];
+        const Z = [ // l: màn, o: chướng ngại, t: chủ đề, q, a[], c: đáp án đúng, e: giải thích
+            /* ---------- DỄ ---------- */
+            { l: 0, t: "Lừa đảo (Phishing)", o: "📧", ob: "Email giả", q: "Bạn nhận được email từ 'Ngân hàng' báo tài khoản bị khóa, yêu cầu bấm vào link và nhập mật khẩu trong 30 phút. Bạn sẽ làm gì?", a: ["Bấm link và đăng nhập ngay cho kịp", "Không bấm link, tự mở app/website chính thức hoặc gọi hotline ngân hàng để kiểm tra", "Trả lời email hỏi lại thông tin", "Chuyển tiếp email cho bạn bè hỏi ý kiến"], c: 1, e: "Phishing thường tạo cảm giác khẩn cấp. Ngân hàng không yêu cầu nhập mật khẩu qua link trong email. Luôn tự truy cập kênh chính thức." },
+            { l: 0, t: "Mật khẩu", o: "🔑", ob: "Khóa yếu", q: "Mật khẩu nào an toàn nhất?", a: ["12345678", "tên người dùng + ngày sinh", "Mx7$kLp!9vQe#2Rt", "matkhau@123"], c: 2, e: "Mật khẩu mạnh dài, ngẫu nhiên, có chữ hoa/thường/số/ký hiệu đặc biệt, không chứa tên hay ngày sinh. Nên dùng trình quản lý mật khẩu." },
+            { l: 0, t: "Wi-Fi công cộng", o: "📶", ob: "Wi-Fi lạ", q: "Bạn ở quán cà phê và cần chuyển khoản gấp. Wi-Fi quán miễn phí, không mật khẩu. Nên làm gì?", a: ["Dùng Wi-Fi và giao dịch bình thường", "Đăng ký dùng 4G/5G của bạn hoặc VPN uy tín cho giao dịch tài chính", "Đăng nhập bằng tài khoản bạn bè", "Tắt mật khẩu ứng dụng cho nhanh"], c: 1, e: "Wi-Fi công cộng dễ bị nghe lén hoặc giả mạo nhằm đánh cắp thông tin. Giao dịch nhạy cảm nên dùng mạng di động hoặc VPN." },
+            { l: 0, t: "Mạng xã hội", o: "📸", ob: "Lộ dữ liệu", q: "Khi đăng ảnh khoe vé máy bay, bưu kiện nhận hàng hoặc thẻ sinh viên lên mạng xã hội, bạn sẽ làm gì để tránh lộ thông tin cá nhân?", a: ["Đăng ảnh gốc, rõ nét nhưng đặt chế độ Bạn bè", "Hạn chế đăng, nếu đăng thì che kín mã vạch/QR, mã số thẻ, số điện thoại, ngày sinh và địa chỉ", "Chỉ cần che họ tên, các mã vạch/QR không quan trọng", "Chụp hơi mờ hoặc dùng bộ lọc màu nhẹ để khó nhìn thông tin"], c: 1, e: "Mã vạch/QR trên vé, đơn hàng và thông tin trên thẻ sinh viên có thể bị quét hoặc lợi dụng để mạo danh, lừa đảo. Dù để chế độ Bạn bè vẫn có nguy cơ bị chụp màn hình, nên hạn chế đăng hoặc che kỹ trước khi chia sẻ." },
+            { l: 0, t: "Cập nhật phần mềm", o: "🔄", ob: "Lỗ hổng", q: "Điện thoại liên tục nhắc cập nhật hệ điều hành. Bạn nên làm gì?", a: ["Bỏ qua mãi, không quan tâm vì phiền", "Cập nhật từ nguồn chính thức vì có vá lỗi bảo mật", "Tải bản cập nhật từ web lạ", "Tắt hẳn thông báo"], c: 1, e: "Bản cập nhật vá các lỗ hổng đã bị khai thác. Chỉ cập nhật từ cửa hàng/nguồn chính thức." },
+            { l: 0, t: "Ứng dụng độc hại", o: "🦠", ob: "Mã độc", q: "Một trang web gợi ý tải file .apk 'game mod miễn phí' ngoài CH Play/App Store. Bạn nên?", a: ["Tải và cài vì miễn phí", "Không cài; chỉ tải ứng dụng từ cửa hàng chính thức", "Cài nhưng cấp ít quyền", "Tắt diệt virus rồi cài"], c: 1, e: "APK ngoài chợ ứng dụng thường chứa mã độc, đánh cắp OTP, tài khoản ngân hàng." },
+            { l: 0, t: "Quyền ứng dụng", o: "🧹", ob: "Xin quyền", q: "Ứng dụng dọn rác, tăng tốc RAM yêu cầu quyền trợ năng, quyền truy cập dữ liệu, quản lý tệp. Bạn sẽ làm gì?", a: ["Cho phép tất cả", "Từ chối và gỡ ứng dụng, chọn app khác yêu cầu quyền hợp lý", "Cho phép để sử dụng rồi tắt sau", "Cho phép vì ai cũng vậy"], c: 1, e: "Nguyên tắc quyền tối thiểu: app chỉ nên xin quyền cần thiết cho chức năng của nó." },
+            { l: 0, t: "Liên kết rút gọn", o: "🔗", ob: "Link lạ", q: "Tin nhắn SMS: 'Bạn trúng thưởng iPhone, bấm bit.ly/xxxx nhận quà'. Bạn nên?", a: ["Bấm nhận quà", "Xóa tin, chặn số; không bấm link lạ", "Chia sẻ cho bạn bè cùng nhận", "Điền thông tin nhưng không nhập mật khẩu"], c: 1, e: "Link rút gọn che giấu địa chỉ thật. Trúng thưởng bất ngờ thường là bẫy thu thập thông tin cá nhân." },
+            { l: 0, t: "USB lạ", o: "🔌", ob: "USB lạ", q: "Bạn nhặt được một USB trước cổng trường. Nên làm gì?", a: ["Cắm vào máy xem có gì", "Không cắm vào máy; giao cho bảo vệ/bộ phận IT", "Cắm vào máy cũ để thử", "Format rồi dùng luôn"], c: 1, e: "USB lạ có thể chứa mã độc tự chạy (BadUSB). Không cắm thiết bị không rõ nguồn gốc." },
+            { l: 0, t: "Quyền riêng tư số", o: "👤", ob: "Khảo sát", q: "Một khảo sát online tặng quà nếu bạn nhập họ tên, số CCCD, địa chỉ, số điện thoại. Bạn sẽ?", a: ["Điền đầy đủ để nhận quà", "Không cung cấp thông tin định danh nhạy cảm cho nguồn không rõ ràng", "Điền CCCD giả nhưng địa chỉ thật", "Gửi cho cả lớp cùng điền"], c: 1, e: "Dữ liệu cá nhân có giá trị, có thể bị mua bán hoặc dùng để mạo danh. Chỉ cung cấp cho tổ chức đáng tin khi thật sự cần." },
+            /* ---------- TRUNG BÌNH ---------- */
+            { l: 1, t: "Xác thực 2 lớp", o: "📱", ob: "OTP lạ", q: "Điện thoại bỗng nhận mã OTP đăng nhập mà bạn không yêu cầu. Nên làm gì?", a: ["Không quan tâm, mặc kệ", "Có thể mật khẩu đã lộ: đổi mật khẩu ngay, bật 2FA và không chia sẻ mã", "Gửi mã cho người gọi điện nói là hỗ trợ", "Chờ mã hết hạn rồi thôi"], c: 1, e: "OTP bất ngờ là dấu hiệu có người đang thử đăng nhập. Đổi mật khẩu, kiểm tra thiết bị đăng nhập và tuyệt đối không chia sẻ OTP." },
+            { l: 1, t: "Mạo danh người thân", o: "💬", ob: "Bạn giả", q: "'Bạn thân' (ảnh đại diện quen thuộc) nhắn Zalo nhờ chuyển gấp 5 triệu vì đang kẹt. Bạn làm gì?", a: ["Chuyển ngay vì là bạn thân", "Gọi điện/video call trực tiếp để xác minh trước khi chuyển", "Nhắn lại hỏi số tài khoản", "Chuyển một nửa trước"], c: 1, e: "Kẻ gian hack hoặc giả mạo tài khoản người thân. Luôn xác minh bằng kênh thứ hai (cuộc gọi/gặp mặt)." },
+            { l: 1, t: "Giả danh cơ quan chức năng", o: "☎️", ob: "Cuộc gọi", q: "Người tự xưng công an gọi điện, nói bạn liên quan vụ án, yêu cầu cung cấp thông tin cccd hoặc nộp phạt vào 'tài khoản an toàn'. Bạn sẽ làm gì?", a: ["Làm theo vì sợ", "Cúp máy, không cung cấp gì, báo công an địa phương/gọi 113 xác minh", "Xin số để gọi lại", "Chuyển một phần tiền chứng minh thiện chí"], c: 1, e: "Cơ quan chức năng không yêu cầu chuyển tiền hay khai báo thông tin cá nhân qua điện thoại. Đây là kịch bản lừa đảo điển hình." },
+            { l: 1, t: "Sao lưu dữ liệu", o: "💾", ob: "Ransomware", q: "Cách phòng ngừa hiệu quả nhất trước mã độc tống tiền (ransomware) mã hóa toàn bộ file?", a: ["Sẵn sàng trả tiền chuộc", "Sao lưu định kỳ (3-2-1) và không mở file đính kèm lạ", "Cài nhiều phần mềm diệt virus miễn phí", "Không dùng Internet"], c: 1, e: "Sao lưu offline/đám mây giúp khôi phục mà không phải trả tiền. Trả tiền không đảm bảo lấy lại dữ liệu." },
+            { l: 1, t: "Mã QR", o: "🔳", ob: "QR giả", q: "Tại quán ăn, bạn thấy mã QR thanh toán bị dán đè lên mã QR gốc của quán. Bạn nên?", a: ["Quét bình thường vì có logo ngân hàng", "Kiểm tra tên người nhận hiển thị trước khi xác nhận; báo nhân viên nếu có dấu hiệu dán đè", "Quét cho nhanh rồi kiểm tra sau", "Chụp lại mã QR gửi bạn bè"], c: 1, e: "Kẻ gian dán QR giả để chuyển tiền về tài khoản của chúng. Luôn đối chiếu tên người nhận trước khi xác nhận." },
+            { l: 1, t: "Dùng lại mật khẩu", o: "♻️", ob: "Rò rỉ dữ liệu", q: "Một diễn đàn bạn dùng bị lộ dữ liệu, mật khẩu đó cũng là mật khẩu email và ngân hàng của bạn. Cần làm gì đầu tiên?", a: ["Không làm gì vì diễn đàn không quan trọng", "Đổi ngay mật khẩu ở mọi tài khoản dùng chung, bật 2FA và dùng mật khẩu khác nhau cho mỗi dịch vụ", "Chỉ đổi mật khẩu diễn đàn", "Xóa tài khoản diễn đàn là đủ"], c: 1, e: "Kẻ tấn công dùng danh sách mật khẩu bị lộ để thử trên dịch vụ khác (credential stuffing). Mỗi tài khoản cần mật khẩu riêng." },
+            { l: 1, t: "Việc nhẹ lương cao", o: "💼", ob: "Việc làm ảo", q: "Tuyển cộng tác viên online, 'chỉ cần like video, lương 500k/ngày', yêu cầu nạp tiền nhỏ để 'kích hoạt nhiệm vụ'. Bạn?", a: ["Nạp thử số nhỏ để kiếm tiền", "Từ chối: đòi nạp tiền trước là dấu hiệu lừa đảo; báo cáo tài khoản đó", "Rủ bạn bè cùng tham gia", "Nạp rồi rút ngay cho an toàn"], c: 1, e: "Kịch bản 'làm nhiệm vụ' lúc đầu trả tiền nhỏ để tạo niềm tin rồi yêu cầu nạp số lớn. Việc hợp pháp không thu tiền của người lao động." },
+            { l: 1, t: "Phần mềm điều khiển từ xa", o: "🖥️", ob: "Điều khiển", q: "Một 'nhân viên ngân hàng' hướng dẫn bạn cài AnyDesk/TeamViewer để 'hỗ trợ hoàn tiền'. Bạn?", a: ["Cài và đọc mã kết nối", "Từ chối, kết thúc cuộc gọi; không bao giờ cho người lạ điều khiển thiết bị", "Cài nhưng không đưa mật khẩu", "Cho điều khiển nhưng ngồi theo dõi"], c: 1, e: "Khi bạn cấp quyền điều khiển, kẻ gian tự thao tác chuyển tiền trên chính thiết bị của bạn." },
+            { l: 1, t: "Sạc công cộng", o: "🔋", ob: "Cổng sạc", q: "Pin sắp hết ở sân bay, có trạm sạc USB công cộng. Cách an toàn hơn?", a: ["Cắm điện thoại trực tiếp vào cổng USB", "Dùng sạc và dây của mình cắm ổ điện, hoặc dùng sạc dự phòng", "Cắm và chọn 'Tin cậy máy tính này'", "Dùng bất kỳ dây nào bên cạnh trạm"], c: 1, e: "Cổng USB công cộng có thể bị cài thiết bị lấy dữ liệu (juice jacking). Dùng sạc riêng hoặc dây chỉ sạc." },
+            { l: 1, t: "Email đính kèm", o: "📎", ob: "File lạ", q: "Bạn nhận email 'Hóa đơn tiền điện' đính kèm file .zip có mật khẩu giải nén ghi ngay trong nội dung. Bạn nên?", a: ["Giải nén và mở file ngay", "Không mở; kiểm tra bằng tài khoản/app của nhà cung cấp điện chính thức", "Mở bằng máy của bạn bè", "Chuyển file cho đồng nghiệp xem"], c: 1, e: "File nén có mật khẩu giúp qua mặt phần mềm quét virus. Hóa đơn thật được tra cứu trực tiếp trên kênh chính thức." },
+            /* ---------- KHÓ ---------- */
+            { l: 2, t: "Deepfake / AI", o: "🤖", ob: "Deepfake", q: "Bạn xem video 'người nổi tiếng' kêu gọi đầu tư tiền ảo lãi 50%/tuần. Dấu hiệu nên nghi ngờ?", a: ["Video rất rõ nét nên đáng tin", "Lợi nhuận cao bất thường, kêu gọi gấp, có thể là deepfake do AI tạo", "Có nhiều lượt thích", "Có link đăng ký dễ dàng"], c: 1, e: "Deepfake giả khuôn mặt, giọng nói. Lãi suất phi thực tế + áp lực quyết định nhanh = dấu hiệu lừa đảo." },
+            { l: 2, t: "Tráo SIM (SIM swap)", o: "📵", ob: "Mất sóng", q: "Điện thoại bỗng mất sóng đột ngột, vài phút sau nhận email báo đổi mật khẩu ngân hàng. Nên làm gì ngay?", a: ["Chờ vài giờ xem có sóng lại không", "Liên hệ nhà mạng khóa SIM và gọi ngân hàng khóa tài khoản ngay, dùng thiết bị khác đổi mật khẩu", "Khởi động lại máy nhiều lần", "Nhắn tin hỏi bạn bè"], c: 1, e: "Kẻ gian có thể chiếm số điện thoại để nhận OTP. Hành động nhanh với nhà mạng và ngân hàng để chặn thiệt hại; ưu tiên xác thực bằng app thay vì SMS." },
+            { l: 2, t: "Dữ liệu và AI chatbot", o: "💭", ob: "Rò dữ liệu AI", q: "Bạn định dán toàn bộ hợp đồng có tên, CCCD, số tài khoản khách hàng vào chatbot AI công cộng để tóm tắt. Cách đúng?", a: ["Dán nguyên văn vì tiết kiệm thời gian", "Ẩn danh/che thông tin nhạy cảm hoặc dùng công cụ nội bộ được phê duyệt", "Dán nhưng xóa lịch sử chat sau", "Dán từng phần nhỏ"], c: 1, e: "Dữ liệu nhập vào dịch vụ AI có thể được lưu trữ hoặc xử lý ngoài tầm kiểm soát. Không đưa dữ liệu cá nhân/mật vào công cụ không được phép." },
+            { l: 2, t: "Tiện ích mở rộng", o: "🧩", ob: "Extension", q: "Tiện ích trình duyệt 'tải video miễn phí' yêu cầu quyền 'đọc và thay đổi mọi dữ liệu trên mọi trang web'. Bạn?", a: ["Đồng ý vì chỉ là tiện ích nhỏ", "Từ chối/gỡ bỏ; chỉ cài tiện ích uy tín và quyền phù hợp", "Đồng ý nhưng chỉ dùng khi cần", "Cài nhiều tiện ích để so sánh"], c: 1, e: "Tiện ích độc hại có thể đọc mật khẩu, cookie, nội dung ngân hàng trên mọi trang. Kiểm tra nhà phát hành, đánh giá và quyền xin." },
+            { l: 2, t: "Spear phishing / BEC", o: "🎯", ob: "Email 'sếp'", q: "Kế toán nhận email từ địa chỉ gần giống giám đốc (đổi một ký tự): 'Chuyển gấp 200 triệu cho đối tác mới, đừng nói ai'. Cách xử lý?", a: ["Chuyển ngay vì lệnh của giám đốc", "Xác minh trực tiếp qua điện thoại/kênh nội bộ, kiểm tra kỹ địa chỉ email và theo quy trình phê duyệt", "Trả lời email xin thêm thông tin", "Chuyển một phần trước"], c: 1, e: "Tấn công BEC giả danh lãnh đạo, tạo áp lực và yêu cầu bí mật. Quy trình xác minh nhiều bước chặn được phần lớn thiệt hại." },
+            { l: 2, t: "Ổ khóa HTTPS", o: "🔒", ob: "Khóa giả", q: "Trang web có biểu tượng ổ khóa (HTTPS) nhưng tên miền là 'vietcornbank-secure.com'. Kết luận đúng?", a: ["An toàn vì có ổ khóa", "Vẫn có thể là trang giả: HTTPS chỉ mã hóa đường truyền, cần kiểm tra chính xác tên miền", "An toàn vì tên miền có chữ 'bank'", "Chỉ nguy hiểm nếu không có ổ khóa"], c: 1, e: "Trang lừa đảo cũng dùng được chứng chỉ HTTPS. Hãy nhìn kỹ tên miền (ví dụ 'corn' thay cho 'com'), tốt nhất truy cập bằng app/dấu trang chính thức." },
+            { l: 2, t: "Tấn công mệt mỏi MFA", o: "🔔", ob: "Thông báo dồn", q: "Điện thoại liên tục hiện thông báo 'Có phải bạn đang đăng nhập? Chấp nhận / Từ chối' lúc nửa đêm. Nên làm gì?", a: ["Bấm Chấp nhận cho hết phiền", "Bấm Từ chối, đổi mật khẩu ngay và báo bộ phận bảo mật", "Bỏ qua và tắt máy", "Chấp nhận một lần rồi đổi mật khẩu sau"], c: 1, e: "Kẻ tấn công đã biết mật khẩu và gửi liên tục yêu cầu MFA để bạn bấm nhầm (MFA fatigue). Từ chối và đổi mật khẩu." },
+            { l: 2, t: "Quảng cáo tìm kiếm giả", o: "🔍", ob: "Quảng cáo giả", q: "Bạn tìm 'hotline chăm sóc khách hàng ngân hàng X' trên mạng, kết quả đầu tiên là quảng cáo có số lạ. Cách đúng?", a: ["Gọi số đầu tiên vì xuất hiện đầu bảng", "Lấy số hotline in trên thẻ hoặc trong app/website chính thức", "Gọi và đọc OTP để được hỗ trợ nhanh", "Nhắn tin cho số đó hỏi thông tin"], c: 1, e: "Kẻ gian mua quảng cáo để giả mạo tổng đài. Chỉ dùng thông tin liên hệ từ nguồn chính thức." },
+            { l: 2, t: "Cấp quyền ứng dụng OAuth", o: "🧾", ob: "Xin quyền Google", q: "Một app 'quản lý lịch học' yêu cầu bạn 'Đăng nhập bằng Google' và xin quyền đọc, gửi, xóa toàn bộ Gmail. Nên?", a: ["Cho phép vì đăng nhập bằng Google là an toàn", "Từ chối: quyền yêu cầu vượt quá chức năng; kiểm tra và thu hồi quyền app trong cài đặt tài khoản", "Cho phép rồi đổi mật khẩu Gmail", "Cho phép nhưng bật chế độ ẩn danh"], c: 1, e: "Cấp quyền OAuth quá rộng cho phép app độc hại truy cập dữ liệu dù bạn không đưa mật khẩu. Định kỳ rà soát 'ứng dụng bên thứ ba' được cấp quyền." },
+            { l: 2, t: "Deepfake giọng nói", o: "🎙️", ob: "Giọng AI", q: "Mẹ gọi điện bằng giọng quen thuộc, khóc và nói đang cấp cứu cần chuyển tiền ngay vào tài khoản lạ. Đây có thể là?", a: ["Chắc chắn là mẹ thật", "Giọng nói AI giả mạo: cúp máy, gọi lại số thật của mẹ hoặc hỏi câu hỏi riêng đã thống nhất trong gia đình", "Lỗi đường truyền", "Bạn của mẹ gọi giúp"], c: 1, e: "AI có thể sao chép giọng nói chỉ từ vài giây âm thanh. Hãy thống nhất 'mật khẩu gia đình' và xác minh bằng kênh khác trước khi chuyển tiền." }
+        ];
+        /* ============ LOGIC GAME ============ */
+        const LIVES = 4; // Số mạng tối đa của người chơi
+        const PER = 5; // Số câu hỏi (chướng ngại vật) mỗi màn
+        const STOP_X = 150; // Tọa độ X (px) nơi chướng ngại vật dừng lại trước mặt nhân vật để hiện câu hỏi
+        const SPEED = [230, 280, 340]; // Tốc độ chạy (px/giây) tương ứng cho Màn 1, Màn 2, Màn 3
+        let Q; // Danh sách câu hỏi đã được trộn cho lượt chơi hiện tại
+        let i; // Chỉ số câu hỏi hiện tại (bắt đầu từ 0)
+        let score; // Điểm số hiện tại
+        let lives; // Số mạng còn lại
+        let streak; // Số câu trả lời đúng liên tiếp (chuỗi combo)
+        const LEADERBOARD_KEY = 'cyberRunnerLeaderboardV1';
+        let storageMessage = '';
+        let playerName = '';
+        let leaderboardMode = 'local';
+        let leaderboard = loadLeaderboard();
+        let totalPlayers = leaderboard.length;
+        let lastSavedEntry = null;
+        let best = leaderboard.length ? leaderboard[0].score : 0;
+        let timer; // Biến lưu bộ đếm ngược thời gian trả lời câu hỏi
+        let tleft; // Số giây còn lại của câu hỏi hiện tại
+        let TIME; // Tổng số giây cho phép của câu hỏi hiện tại
+        let correct = 0; // Tổng số câu trả lời đúng
+        let stat; // Thống kê số câu đúng theo từng màn: { 0: .., 1: .., 2: .. }
+        let V = 230; // Tốc độ chạy hiện tại (px/giây)
+        let arriveT = null; // Biến lưu hẹn giờ lúc chướng ngại vật chạy tới chạm nhân vật
+        let fxTimers = []; // Mảng lưu các hẹn giờ hiệu ứng (nhảy/vấp/xóa chướng ngại) để hủy sạch khi chuyển câu nhanh
+        let answered = false; // Cờ đánh dấu người chơi đã trả lời câu hỏi hiện tại chưa
+        let helps = { f: 2, t: 2, h: 2, s: 1 }; // Số lượt trợ giúp còn lại: f=50:50, t=+10s, h=Gợi ý, s=Khiên
+        let usedQ = 0; // Số quyền trợ giúp đã dùng trong câu hỏi hiện tại (để trừ điểm)
+        let shieldOn = false; // Cờ đánh dấu Khiên bảo vệ đang bật hay không
+
+        const clearFx = () => { fxTimers.forEach(clearTimeout); fxTimers = []; }; // Hàm hủy toàn bộ hẹn giờ hiệu ứng cũ
+        const S = () => document.getElementById('screen'); // Hàm viết tắt lấy thẻ #screen (nơi hiển thị màn hình game)
+        const $id = id => document.getElementById(id); // Hàm viết tắt lấy phần tử HTML theo id
+        const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]); // Hàm xáo trộn ngẫu nhiên thứ tự phần tử trong mảng
+        SFX.alert = () => { tone(880, .1, 'square', .06); tone(880, .1, 'square', .06, .14) }; // Thêm âm thanh cảnh báo (2 tiếng bíp) khi gặp chướng ngại vật
+
+        function loadLeaderboard() {
+            try {
+                const raw = localStorage.getItem(LEADERBOARD_KEY);
+                if (!raw) return [];
+                const saved = JSON.parse(raw);
+                if (!Array.isArray(saved)) throw new Error('Dữ liệu bảng xếp hạng không hợp lệ.');
+                return saved
+                    .filter(row => row && typeof row.name === 'string' && Number.isFinite(row.score) && Number.isFinite(row.playedAt))
+                    .map(row => ({
+                        name: row.name.trim().slice(0, 20),
+                        score: Math.round(row.score),
+                        correct: Number.isFinite(row.correct) ? Math.round(row.correct) : 0,
+                        total: Number.isFinite(row.total) && row.total > 0 ? Math.round(row.total) : 15,
+                        playedAt: row.playedAt
+                    }))
+                    .sort((a, b) => b.score - a.score || b.correct - a.correct || a.playedAt - b.playedAt)
+                    .slice(0, 50);
+            } catch (error) {
+                storageMessage = 'Không đọc được bảng xếp hạng từ trình duyệt. Hãy kiểm tra cài đặt lưu trữ của trình duyệt.';
+                console.error('Leaderboard read failed:', error);
+                return [];
+            }
+        }
+
+        function canUseServerApi() {
+            return window.location.protocol === 'http:' || window.location.protocol === 'https:';
+        }
+
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[char]);
+        }
+
+        function formatPlayedTime(ts) {
+            try {
+                const d = new Date(ts);
+                return d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+            } catch {
+                return '';
+            }
+        }
+
+        function refreshLeaderboardViews() {
+            const markup = leaderboardMarkup();
+            const startEl = $id('startLeaderboard');
+            const endEl = $id('leaderboardResults');
+            if (startEl) startEl.innerHTML = markup;
+            if (endEl) endEl.innerHTML = markup;
+        }
+
+        async function fetchLeaderboard() {
+            if (!canUseServerApi()) return;
+            try {
+                const response = await fetch('/api/leaderboard', { cache: 'no-store' });
+                if (!response.ok) return;
+                const result = await response.json();
+                if (!Array.isArray(result.entries)) return;
+                leaderboard = result.entries;
+                totalPlayers = Number.isFinite(result.totalPlayers) ? result.totalPlayers : leaderboard.length;
+                leaderboardMode = 'server';
+                storageMessage = '';
+                best = leaderboard.length ? Math.max(best, leaderboard[0].score) : best;
+                refreshLeaderboardViews();
+            } catch {
+                // Keep localStorage leaderboard when server API is unavailable
+            }
+        }
+
+        function leaderboardMarkup() {
+            const medal = idx => idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : String(idx + 1)));
+            const rows = leaderboard.map((row, index) => {
+                const isMe = lastSavedEntry &&
+                    row.name === lastSavedEntry.name &&
+                    row.score === lastSavedEntry.score &&
+                    row.playedAt === lastSavedEntry.playedAt;
+                const totalQ = row.total || 15;
+                return `<tr class="${isMe ? 'rank-me' : ''}"><td>${medal(index)}</td><td>${escapeHtml(row.name)}</td><td>${row.score}</td><td>${row.correct}/${totalQ}</td><td>${escapeHtml(formatPlayedTime(row.playedAt))}</td></tr>`;
+            }).join('');
+            const title = leaderboardMode === 'server'
+                ? '🏆 Bảng xếp hạng người chơi tham gia'
+                : '🏆 Bảng xếp hạng trên thiết bị này';
+            const note = leaderboardMode === 'server'
+                ? 'Lưu chung trên máy chủ — mọi người chơi qua địa chỉ này đều thấy cùng một bảng xếp hạng.'
+                : 'Đang lưu cục bộ trên trình duyệt này. Chạy bằng npm start (http://localhost:3000) để dùng chung bảng xếp hạng trên máy chủ.';
+            return `<div class="card"><h3 style="margin:0 0 4px">${title}</h3>
+                <p class="rank-meta">Tổng lượt tham gia: <b>${totalPlayers}</b>${leaderboard.length ? ` · Điểm cao nhất: <b>${leaderboard[0].score}</b>` : ''}</p>
+                ${storageMessage ? `<p class="status">${escapeHtml(storageMessage)}</p>` : ''}
+                ${rows ? `<div class="rank-wrap"><table class="rank-table"><tr><th>#</th><th>Người chơi</th><th>Điểm</th><th>Đúng</th><th>Thời gian</th></tr>${rows}</table></div>` : '<p>Chưa có người chơi nào ghi danh. Hãy hoàn thành lượt chơi đầu tiên!</p>'}
+                <small>${note}</small></div>`;
+        }
+
+        async function saveScore() {
+            const input = $id('scoreName');
+            const status = $id('scoreStatus');
+            const button = $id('saveScoreButton');
+            const name = input.value.trim().slice(0, 20);
+            if (!name) {
+                status.textContent = 'Nhập tên hiển thị trước khi lưu điểm.';
+                input.focus();
+                return;
+            }
+            playerName = name;
+            button.disabled = true;
+            const totalQ = Q.length || 15;
+            if (canUseServerApi()) {
+                try {
+                    status.textContent = 'Đang lưu điểm vào bảng xếp hạng...';
+                    const response = await fetch('/api/leaderboard', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name, score, correct, total: totalQ })
+                    });
+                    const result = await response.json();
+                    if (!response.ok) throw new Error(result.error || `Lỗi máy chủ (${response.status}).`);
+                    leaderboard = result.entries;
+                    totalPlayers = result.totalPlayers;
+                    leaderboardMode = 'server';
+                    lastSavedEntry = result.entry;
+                    best = Math.max(best, score);
+                    storageMessage = '';
+                    status.textContent = result.rank
+                        ? `Đã lưu điểm! ${name} đang xếp hạng #${result.rank}/${totalPlayers}.`
+                        : 'Đã lưu điểm vào bảng xếp hạng chung trên máy chủ.';
+                    refreshLeaderboardViews();
+                    return;
+                } catch (error) {
+                    console.warn('Server leaderboard save failed, falling back to localStorage:', error.message);
+                }
+            }
+            const entry = { name, score, correct, total: totalQ, playedAt: Date.now() };
+            const next = [...loadLeaderboard(), entry]
+                .sort((a, b) => b.score - a.score || b.correct - a.correct || a.playedAt - b.playedAt)
+                .slice(0, 50);
+            try {
+                localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(next));
+                leaderboard = next;
+                totalPlayers = next.length;
+                leaderboardMode = 'local';
+                lastSavedEntry = entry;
+                best = Math.max(best, score);
+                const rank = next.findIndex(r => r.playedAt === entry.playedAt && r.name === entry.name) + 1;
+                status.textContent = `Đã lưu cục bộ trên thiết bị này! ${name} đang xếp hạng #${rank}/${totalPlayers}.`;
+                refreshLeaderboardViews();
+            } catch (error) {
+                button.disabled = false;
+                storageMessage = 'Không thể lưu điểm. Hãy kiểm tra dung lượng và quyền lưu trữ của trình duyệt.';
+                status.textContent = storageMessage;
+                console.error('Leaderboard write failed:', error);
+            }
+        }
+
+        async function requestAiExplanation(button) {
+            const q = Q[i];
+            const panel = $id('aiExplanation');
+            button.disabled = true;
+            panel.textContent = 'Đang yêu cầu AI phân tích đáp án...';
+            try {
+                const response = await fetch('/api/explain', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        question: q.q,
+                        options: q.a,
+                        correctAnswer: q.a[q.c],
+                        selectedAnswer: lastAnswer >= 0 ? q.a[lastAnswer] : 'Hết giờ, không chọn đáp án',
+                        existingExplanation: q.e
+                    })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || `Yêu cầu thất bại (${response.status}).`);
+                if (typeof result.explanation !== 'string' || !result.explanation.trim()) {
+                    throw new Error('AI trả về nội dung giải thích không hợp lệ.');
+                }
+                if (panel.isConnected) panel.textContent = result.explanation;
+            } catch (error) {
+                if (panel.isConnected) panel.textContent = `Không thể lấy giải thích AI: ${error.message}`;
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        let lastAnswer = -1;
+
+        /* Ảnh nền thành phố (SVG tile liền mạch, vẽ bằng code) */
+        function skyline(col, win, seed, minH, maxH, H) { // Hàm sinh ảnh nền dãy nhà SVG lặp ngang (rộng 600px)
+            let s = seed; // Khởi tạo giá trị hạt giống để sinh số ngẫu nhiên cố định
+            const r = () => (s = (s * 9301 + 49297) % 233280) / 233280; // Hàm sinh số giả ngẫu nhiên từ 0 đến 1 (để dãy nhà mỗi lần vẽ đều giống nhau)
+            let x = 0; // Tọa độ ngang bắt đầu vẽ tòa nhà
+            let out = ''; // Chuỗi lưu các thẻ SVG <rect> của tòa nhà và cửa sổ
+            while (x < 600) { // Lặp cho đến khi phủ kín chiều rộng 600px
+                let w = 34 + r() * 44; // Chiều rộng ngẫu nhiên của tòa nhà (34..78px)
+                if (600 - x < w + 30) w = 600 - x; // Nếu gần chạm mép 600px thì kéo rộng cho khít mép
+                const h = minH + r() * (maxH - minH); // Chiều cao ngẫu nhiên trong khoảng [minH, maxH]
+                out += `<rect x="${x}" y="${H - h}" width="${w}" height="${h}" fill="${col}"/>`; // Vẽ khối hình chữ nhật tòa nhà
+                if (win) // Nếu có truyền màu cửa sổ (màn hoàng hôn / đêm)
+                    for (let wy = H - h + 8; wy < H - 6; wy += 12) // Duyệt từng hàng cửa sổ từ trên xuống dưới
+                        for (let wx = x + 6; wx < x + w - 8; wx += 11) // Duyệt từng cột cửa sổ từ trái sang phải
+                            if (r() > .55) out += `<rect x="${wx}" y="${wy}" width="5" height="6" fill="${win}"/>`; // Vẽ ô cửa sổ sáng với xác suất ~45%
+                x += w; // Dịch tọa độ x sang vị trí tòa nhà tiếp theo
+            }
+            return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='600' height='${H}' viewBox='0 0 600 ${H}' preserveAspectRatio='none'>${out}</svg>`)}")`; // Mã hóa SVG thành data URL để gán vào background-image CSS
+        }
+
+        const THEMES = [ // Danh sách nền thành phố (lớp xa far + lớp gần near) cho 3 màn chơi
+            { far: skyline('#a9c9ee', null, 7, 40, 105, 120), near: skyline('#6d93cf', null, 21, 25, 75, 85) }, // Màn 1: Ban ngày xanh sáng
+            { far: skyline('#c9756a', null, 11, 40, 105, 120), near: skyline('#6b2e4e', '#ffcf70', 33, 25, 75, 85) }, // Màn 2: Hoàng hôn cam tím
+            { far: skyline('#262e70', '#ffe27a', 5, 40, 105, 120), near: skyline('#101638', '#ffe27a', 17, 25, 75, 85) } // Màn 3: Ban đêm xanh đậm có đèn vàng
+        ];
+
+        let hero = 'boy'; // Nhân vật mặc định được chọn ('boy' = bạn nam, 'girl' = bạn nữ)
+
+        function runnerSVG(sex) { // Hàm trả về mã SVG vẽ nhân vật đang chạy (nam hoặc nữ)
+            const g = sex === 'girl'; // true nếu đang vẽ nhân vật nữ, false nếu vẽ nhân vật nam
+            const skin = '#ffd2a8'; // Màu da chính (tay/chân trước, khuôn mặt)
+            const skinB = '#e8b88c'; // Màu da tối hơn (tay/chân phía sau để tạo chiều sâu)
+            const hair = g ? '#5a2e1a' : '#2b1b12'; // Màu tóc chính
+            const hairHi = g ? '#8a4a2a' : '#5a3a22'; // Màu highlight ánh sáng trên tóc
+            const top = g ? '#ff6fb0' : '#21c8a0'; // Màu áo chính
+            const topB = g ? '#d4528f' : '#169a7a'; // Màu áo tối hơn (bóng dưới và tay sau)
+            const bot = g ? '#7b4dff' : '#27438a'; // Màu váy/quần chính
+            const botB = g ? '#5a35c8' : '#1c3262'; // Màu váy/quần tối hơn (chân sau)
+            const acc = g ? '#ffd24f' : '#ff4d5e'; // Màu phụ kiện (dây lưng, băng cổ tay, vạch tất, băng đô/khăn)
+            const shoeA = g ? '#ff6fb0' : '#ffd24f'; // Màu giày của chân trước
+            const shoeB = g ? '#d4528f' : '#d8a31f'; // Màu giày của chân sau (tối hơn để tạo chiều sâu)
+            const O = (x, y) => `style="transform-origin:${x}px ${y}px"`; // Hàm tạo thuộc tính tâm xoay (pivot) tại tọa độ (x, y) cho khớp SVG
+
+            // Hàm vẽ 1 chân gồm: nhóm chân -> đùi (.th xoay ở hông) -> đầu gối tròn -> cẳng chân (.sh xoay ở gối) -> tất -> giày -> ống quần/lót váy phủ lên trên
+            const leg = (c, sc, sh, back) => `<g class="${c}"><g class="th" ${O(40.5, 58)}><rect x="35" y="54" width="11" height="24" rx="5.5" fill="${sc}" stroke="#0002" stroke-width=".8"/><circle cx="40.5" cy="76" r="4.4" fill="${sc}"/><g class="sh" ${O(40.5, 76)}><rect x="36" y="72.5" width="9" height="23.5" rx="4.5" fill="${sc}" stroke="#0002" stroke-width=".8"/><rect x="35.5" y="85" width="10" height="9" rx="3" fill="#fff"/><rect x="35.5" y="87" width="10" height="2" fill="${acc}"/><path d="M33 93h15q6 0 6 6v3H33z" fill="${back ? shoeB : shoeA}" stroke="#0003" stroke-width=".8"/><rect x="33" y="100" width="21" height="3.2" rx="1.6" fill="#fff" stroke="#0002" stroke-width=".6"/><path d="M42 94l3 3M45 94l3 3" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/></g>${g ? `<rect x="34.5" y="53" width="12" height="12" rx="4" fill="${sh}"/>` : `<rect x="34" y="52.5" width="13" height="16.5" rx="4.5" fill="${sh}"/><rect x="45" y="53.5" width="2" height="14" fill="#fff" opacity="${back ? .4 : .8}"/>`}</g></g>`;
+
+            // Hàm vẽ 1 tay gồm: nhóm tay -> bắp tay (.ua xoay ở vai) -> khuỷu tay tròn -> cẳng tay (.fa xoay ở khuỷu) -> băng cổ tay -> bàn tay -> ống tay áo phủ lên trên
+            const arm = (c, sc, tc) => `<g class="${c}"><g class="ua" ${O(41.5, 37)}><circle cx="41.5" cy="49" r="3.8" fill="${sc}"/><g class="fa" ${O(41.5, 49)}><rect x="37.5" y="46.5" width="8" height="16.5" rx="4" fill="${sc}" stroke="#0002" stroke-width=".8"/><rect x="37" y="57" width="9" height="3.5" rx="1.5" fill="${acc}"/><circle cx="41.5" cy="64" r="4.3" fill="${sc}" stroke="#0002" stroke-width=".8"/></g><rect x="37" y="34" width="9" height="17" rx="4.5" fill="${tc}" stroke="#0002" stroke-width=".8"/></g></g>`;
+
+            // Định nghĩa màu chuyển sắc (gradient) cho áo và khuôn mặt (có thêm hậu tố sex để không trùng id giữa nam và nữ)
+            const defs = `<defs><linearGradient id="tg-${sex}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${topB}"/></linearGradient><radialGradient id="fg-${sex}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe6cc"/><stop offset="1" stop-color="${skin}"/></radialGradient></defs>`;
+
+            // Phần đuôi chuyển động: nữ là tóc đuôi ngựa, nam là dải khăn/băng đô bay phía sau
+            const head = g ?
+                `<g class="tail" ${O(31, 14)}><path d="M32 12C16 6 10 24 15 36c4-9 9-12 17-11z" fill="${hair}" stroke="#0003" stroke-width=".8"/><path d="M30 14C21 13 17 22 19 29" stroke="${hairHi}" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="14" rx="3.4" ry="4" fill="#ff3c7e" stroke="#0003" stroke-width=".7"/></g>`
+                : `<g class="tail" ${O(37, 31)}><path d="M33 30c-9 1-14 6-18 15 5-2 8-1 11 2 2-5 6-9 12-11z" fill="${acc}" stroke="#0003" stroke-width=".8"/><path d="M20 42l5 3" stroke="#fff" stroke-width="1.4" opacity=".6"/></g>`;
+
+            // Cổ, khuôn mặt tròn và tai
+            const face = `<rect x="38" y="25" width="6" height="8" rx="3" fill="${skin}"/><circle cx="42" cy="19" r="11.5" fill="url(#fg-${sex})" stroke="#0002" stroke-width=".8"/><circle cx="31" cy="21" r="3" fill="${skin}" stroke="#0002" stroke-width=".7"/>`;
+
+            // Phần tóc trên đỉnh đầu (nữ có nơ hồng; nam có tóc nhọn và băng đô thể thao)
+            const hairTop = g ?
+                `<path d="M30 21c-2-11 6-17 15-15 8 1 12 8 10 15-3-6-8-9-14-8-4 1-8 3-11 8z" fill="${hair}" stroke="#0003" stroke-width=".8"/><path d="M34 11c4-3 10-3 14 0" stroke="${hairHi}" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M30 21c0-7 4-11 9-12-3 3-4 8-3 14z" fill="${hair}"/><path d="M36 6l4 3-4 3-4-3zM43 6l-4 3 4 3 4-3z" fill="#ff3c7e" transform="translate(-3 1)"/><circle cx="38.4" cy="9.4" r="1.6" fill="#ffd24f"/>`
+                : `<path d="M29 20c-3-8 2-17 10-17l2 4 3-5 3 5 4-3 1 6c3 2 5 6 4 10-4-5-9-7-15-6-4 0-8 3-12 6z" fill="${hair}" stroke="#0003" stroke-width=".8"/><path d="M33 8l3-3M40 7l1-4" stroke="${hairHi}" stroke-width="1.5" stroke-linecap="round"/><path d="M30.5 17Q42 11 54 16l.4 3.4Q42 14.5 30.3 21z" fill="${acc}" stroke="#0003" stroke-width=".6"/><circle cx="52" cy="16.5" r="1.3" fill="#fff"/>`;
+
+            // Mắt, lông mày, lông mi (nữ), miệng cười và má hồng
+            const eye = `<ellipse cx="47.6" cy="21" rx="2.5" ry="3" fill="#fff" stroke="#0002" stroke-width=".5"/><circle cx="48.4" cy="21.4" r="1.8" fill="#3a2316"/><circle cx="48.9" cy="20.6" r=".7" fill="#fff"/><path d="M44.8 16.6q3.2-1.9 6.4.3" stroke="${hair}" stroke-width="1.3" fill="none" stroke-linecap="round"/>${g ? '<path d="M50 18.4l2-1.2M50.4 20l2.2-.4" stroke="#222" stroke-width="1" stroke-linecap="round"/>' : ''}<path d="M45 26q3.2 2.8 6.4 0" stroke="#b04040" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="50.6" cy="24.2" r="2.1" fill="#ff8aa0" opacity=".5"/>`;
+
+            // Ghép toàn bộ theo đúng thứ tự lớp từ sau ra trước: bóng đất -> tay sau -> chân sau -> thân áo/cạp quần/đầu -> chân trước -> váy xếp ly (nữ) phủ lên khớp đùi -> tay trước
+            return `<svg class="runner" viewBox="0 0 80 110">${defs}<ellipse cx="40" cy="106" rx="20" ry="3" fill="#0005"/>
+ <g class="body">${arm('armB', skinB, topB)}${leg('legB', skinB, botB, true)}
+ <g transform="rotate(7 40 58)"><rect x="30" y="31" width="21" height="28" rx="9" fill="url(#tg-${sex})" stroke="#0002" stroke-width=".8"/><rect x="30" y="44" width="21" height="2.4" fill="#fff" opacity=".35"/>
+ <path d="M36.5 35h9v6.5q0 3.6-4.5 5.5-4.5-1.9-4.5-5.5z" fill="#fff" stroke="${acc}" stroke-width="1"/><path d="M38.6 40.6l2 2 3.4-3.8" stroke="#16a16f" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+ ${g ? `<rect x="30" y="53" width="21" height="8" rx="3" fill="${bot}"/><rect x="29" y="53" width="23" height="3" rx="1.5" fill="${acc}"/>` : `<rect x="30" y="53" width="21" height="9" rx="3" fill="${bot}" stroke="#0002" stroke-width=".8"/><rect x="30" y="53" width="21" height="2.5" fill="${acc}"/>`}
+ <g class="head" ${O(41, 26)}>${head}${face}${hairTop}${eye}</g></g>
+ ${leg('legA', skin, bot, false)}${g ? `<g transform="rotate(7 40 58)"><path d="M29 54h23l5 13H24z" fill="${bot}" stroke="#0002" stroke-width=".8"/><path d="M33 55l-3 12M40 55v12M47 55l3 12" stroke="#fff" stroke-width=".8" opacity=".35"/><rect x="29" y="53" width="23" height="3" rx="1.5" fill="${acc}"/></g>` : ''}${arm('armA', skin, top)}</g></svg>`;
+        }
+
+        function pickHero(h) { // Hàm chọn nhân vật khi bấm vào thẻ Bạn nam / Bạn nữ
+            hero = h; // Lưu lựa chọn nhân vật ('boy' hoặc 'girl')
+            SFX.click(); // Phát tiếng bấm nút
+            document.querySelectorAll('.hero').forEach(b => b.classList.toggle('sel', b.dataset.h === h)); // Gắn viền sáng .sel cho đúng thẻ nhân vật đang chọn
+        }
+
+        function splash() { // Hàm hiển thị màn hình chào đầu tiên
+            music(false); // Đảm bảo tắt nhạc nền ở màn hình chờ
+            S().innerHTML = `<div class="splash"><span class="fl" style="left:8%;bottom:30%">🛡️</span><span class="fl" style="left:88%;bottom:36%;animation-delay:-2s">🔒</span><span class="fl" style="left:20%;bottom:12%;animation-delay:-4s">🔑</span><span class="fl" style="left:76%;bottom:10%;animation-delay:-1s">📱</span>
+ <div style="font-size:15px;color:#ffd24f;font-weight:800;letter-spacing:2px">🏁 CUỘC ĐUA BẢO MẬT 🏁</div>
+ <div class="spl-title">Mọi người đã sẵn sàng<br>chạy đua chưa?!</div>
+ <p class="spl-sub">Vượt qua các chướng ngại vật trên đường cao tốc số, xử lý tình huống thông minh để trở thành <b>Chuyên gia bảo mật</b>!</p>
+ <div class="spl-road run"><div class="stripes"></div><div class="rn" style="left:28%">${runnerSVG('boy')}</div><div class="rn" style="left:52%;animation-delay:-.2s">${runnerSVG('girl')}</div></div>
+ <div id="startLeaderboard">${leaderboardMarkup()}</div>
+ <button class="btn big" onclick="ac();SFX.level();intro()">🔥 SẴN SÀNG!</button></div>`; // Render giao diện màn hình chào và nút SẴN SÀNG
+            fetchLeaderboard();
+        }
+
+        function intro() { // Hàm hiển thị màn hình giới thiệu luật chơi và chọn nhân vật
+            ac(); // Đảm bảo hệ thống âm thanh đã được kích hoạt
+            music('wait'); // Phát nhạc nền nhẹ nhàng trong lúc đọc luật và chọn nhân vật chuẩn bị xuất phát
+            S().innerHTML = `<div class="card center fade"><p style="font-size:52px;margin:0">🏃‍♂️🚧</p>
+ <p>Bạn đang chạy trên "đường cao tốc số". Mỗi khi chạm <b>chướng ngại vật</b>, một tình huống về <b>an toàn mạng</b> và <b>bảo vệ danh tính số</b> sẽ hiện ra.</p>
+ <p><span class="lvbadge b0">DỄ</span> → <span class="lvbadge b1">TRUNG BÌNH</span> → <span class="lvbadge b2">KHÓ</span> &nbsp;(3 màn × ${PER} chướng ngại, ${LIVES} mạng ❤️)</p>
+ <p>Trả lời <b>đúng</b> để nhảy qua. Có <b>quyền trợ giúp</b>: 🔀 50:50 ×2, ⏱ +10 giây ×2, 💡 Gợi ý ×2, 🛡️ Khiên ×1 (dùng trợ giúp sẽ bị trừ 2 điểm/lần). Sai hoặc hết giờ thì vấp ngã mất ❤️.</p>
+ <div class="form-row"><label for="playerNameInput">Tên người chơi:</label><input id="playerNameInput" class="text-input" maxlength="20" autocomplete="nickname" value="${escapeHtml(playerName)}" placeholder="Nhập tên để lên bảng xếp hạng"></div>
+ <h3 style="margin:14px 0 4px;color:#4ff0c0">Chọn nhân vật của bạn</h3>
+ <div class="hero-pick idle"><button class="hero ${hero === 'boy' ? 'sel' : ''}" data-h="boy" onclick="pickHero('boy')">${runnerSVG('boy')}Bạn nam</button><button class="hero ${hero === 'girl' ? 'sel' : ''}" data-h="girl" onclick="pickHero('girl')">${runnerSVG('girl')}Bạn nữ</button></div>
+ <button class="btn big" onclick="start()">▶ Xuất phát!</button></div>`; // Render luật chơi, 2 nút chọn nhân vật và nút Xuất phát
+        }
+
+        function countdown() { // Hàm đếm ngược 3 - 2 - 1 - CHẠY! trước khi chướng ngại vật đầu tiên xuất hiện
+            const seq = ['3', '2', '1', 'CHẠY!']; // Danh sách chữ hiển thị theo từng nhịp
+            let n = 0; // Chỉ số bước đếm ngược hiện tại
+            (function step() { // Hàm đệ quy tự gọi lại sau mỗi 750ms
+                if (!$id('qarea')) return; // Nếu đã rời màn hình chơi thì dừng
+                $id('qarea').innerHTML = `<div class="card center fade"><p style="margin:0;font-weight:700">Chuẩn bị xuất phát...</p><div class="cd ${n === 3 ? 'go' : ''}">${seq[n]}</div></div>`; // Hiển thị số đếm ngược
+                tone(n < 3 ? 620 : 1100, .18, 'square', .08); // Phát tiếng bíp (chữ CHẠY! cao hơn)
+                n++; // Sang bước tiếp theo
+                if (n < seq.length) setTimeout(step, 750); // Nếu chưa hết chuỗi thì chờ 750ms rồi hiện tiếp
+                else setTimeout(spawn, 650); // Đếm xong thì chờ 650ms rồi gọi hàm spawn() sinh chướng ngại vật
+            })();
+        }
+
+        function start() { // Hàm bắt đầu một lượt chơi mới
+            const nameInput = $id('playerNameInput');
+            if (nameInput) playerName = nameInput.value.trim().slice(0, 20);
+            lastSavedEntry = null;
+            ac(); // Kích hoạt hệ thống âm thanh
+            music(true); // Bật nhạc nền
+            SFX.click(); // Phát tiếng bấm nút
+            clearTimeout(arriveT); // Hủy hẹn giờ chướng ngại vật cũ nếu còn tồn tại
+            clearFx(); // Hủy các hẹn giờ hiệu ứng còn sót từ ván trước
+            Q = []; // Làm trống mảng câu hỏi
+            for (let l = 0; l < 3; l++) // Lặp qua 3 màn (0 = Dễ, 1 = Trung bình, 2 = Khó)
+                shuffle(Z.filter(z => z.l === l)).slice(0, PER).forEach(q => { // Trộn câu hỏi của màn đó và lấy đủ PER câu
+                    const s = shuffle(q.a.map((_, k) => k)); // Tạo mảng chỉ số [0,1,2,3] và trộn ngẫu nhiên thứ tự đáp án
+                    Q.push({ ...q, a: s.map(k => q.a[k]), c: s.indexOf(q.c) }); // Lưu câu hỏi với đáp án đã trộn và cập nhật lại vị trí đáp án đúng c
+                });
+            i = 0; // Reset về câu hỏi đầu tiên
+            score = 0; // Reset điểm về 0
+            lastAnswer = -1;
+            lives = LIVES; // Reset mạng về tối đa
+            streak = 0; // Reset chuỗi đúng liên tiếp
+            correct = 0; // Reset tổng số câu đúng
+            stat = { 0: 0, 1: 0, 2: 0 }; // Reset bảng thống kê theo màn
+            helps = { f: 2, t: 2, h: 2, s: 1 }; // Reset số lượt trợ giúp
+            const clouds = [0, 1, 2].map(n => `<span class="cloud" style="top:${10 + n * 24}px;animation-delay:-${n * 13}s">☁️</span>`).join(''); // Tạo 3 đám mây bay ở các độ cao và độ trễ khác nhau
+            S().innerHTML = `<div class="hud" id="hud"></div><div class="bar"><i id="prog"></i></div>
+ <div class="track t0 run" id="tr"><div class="stars"></div><div class="sun"></div>${clouds}<div class="layer" id="far"></div><div class="layer" id="near"></div><div class="ground"></div><div id="p">${runnerSVG(hero)}</div></div>
+ <div id="qarea"></div>`; // Dựng khung HUD, thanh tiến độ, sân chạy và vùng câu hỏi
+            setTheme(0); // Áp dụng giao diện & tốc độ Màn 1
+            updateHud(); // Cập nhật số liệu lên thanh HUD
+            countdown(); // Bắt đầu đếm ngược xuất phát
+        }
+
+        function setTheme(l) { // Hàm đổi bầu trời, thành phố nền và tốc độ cuộn theo màn l (0, 1, 2)
+            const tr = $id('tr'); // Lấy khung sân chạy
+            tr.classList.remove('t0', 't1', 't2'); // Xóa class giao diện màn cũ
+            tr.classList.add('t' + l); // Thêm class giao diện màn mới (t0/t1/t2)
+            V = SPEED[l]; // Cập nhật tốc độ chạy theo màn
+            $id('far').style.backgroundImage = THEMES[l].far; // Gán ảnh dãy nhà xa
+            $id('near').style.backgroundImage = THEMES[l].near; // Gán ảnh dãy nhà gần
+            tr.style.setProperty('--fd', (600 / (V * .25)).toFixed(2) + 's'); // Đặt thời gian cuộn lớp xa (chậm nhất để tạo hiệu ứng xa gần/parallax)
+            tr.style.setProperty('--nd', (600 / (V * .55)).toFixed(2) + 's'); // Đặt thời gian cuộn lớp gần (vừa phải)
+            tr.style.setProperty('--gd', (100 / V).toFixed(3) + 's'); // Đặt thời gian cuộn vạch kẻ đường (nhanh nhất, khớp với V)
+        }
+
+        const hearts = () => '❤️'.repeat(lives) + '🖤'.repeat(LIVES - lives); // Hàm tạo chuỗi tim đỏ (còn) và tim đen (đã mất)
+
+        function updateHud() { // Hàm cập nhật thanh thông tin (số câu, cấp độ, điểm, chuỗi, mạng, thanh tiến độ)
+            const q = Q[Math.min(i, Q.length - 1)]; // Lấy câu hỏi hiện tại (chặn không vượt quá cuối mảng)
+            const h = $id('hud'); // Lấy phần tử thanh HUD
+            if (!h) return; // Nếu không tìm thấy HUD thì thoát
+            h.className = 'hud lv' + q.l; // Đổi class màu nhãn cấp độ theo màn
+            h.innerHTML = `${playerName ? `<span>👤 ${escapeHtml(playerName)}</span>` : ''}<span>Chướng ngại ${i + 1}/${Q.length}</span><span class="lvbadge">${LV[q.l].badge}</span><span>⭐ ${score}</span><span>🔥 ${streak}</span><span>${hearts()}</span>`; // Hiển thị các chỉ số lên HUD
+            $id('prog').style.width = (i / Q.length * 100) + '%'; // Cập nhật độ dài thanh tiến độ (%)
+        }
+
+        function levelIntro() { // Hàm hiển thị thẻ giới thiệu khi bước sang màn chơi mới
+            const l = Q[i].l; // Lấy chỉ số màn sắp chơi
+            const L = LV[l]; // Lấy thông tin tên, mô tả, thời gian của màn đó
+            if (l > 0) SFX.level(); // Nếu từ màn 2 trở đi thì phát âm thanh lên màn
+            setTheme(l); // Đổi nền sân chạy sang màn mới
+            $id('qarea').innerHTML = `<div class="card center fade"><p class="lvcard">${L.icon}</p><h2>${L.name}</h2><p>${L.sub}</p>
+ <p>⏱ ${L.time} giây/câu · 🏃 tốc độ ${['bình thường', 'nhanh', 'rất nhanh'][l]} · ${PER} chướng ngại</p><button class="btn" onclick="spawn()">Chạy thôi! ➜</button></div>`; // Hiển thị thông tin màn và nút chạy tiếp
+        }
+
+        /* Chướng ngại vật tiến về phía nhân vật; chạm tới thì hiện câu hỏi */
+        function spawn() { // Hàm cho nhân vật chạy và sinh chướng ngại vật mới lao tới
+            SFX.click(); // Phát tiếng click
+            clearTimeout(arriveT); // Xóa hẹn giờ cũ nếu có
+            clearFx(); // Hủy hiệu ứng hẹn giờ cũ để không xóa nhầm chướng ngại vật mới
+            const q = Q[i]; // Lấy câu hỏi hiện tại
+            const tr = $id('tr'); // Lấy sân chạy
+            const old = tr.querySelector('.obs'); // Tìm chướng ngại vật cũ còn sót
+            if (old) old.remove(); // Nếu có thì xóa đi
+            tr.classList.add('run'); // Bật trạng thái đang chạy (kích hoạt animation chạy & cuộn nền)
+            tr.classList.remove('idle', 'flash'); // Tắt trạng thái đứng yên và chớp đỏ
+            $id('p').className = ''; // Đưa nhân vật về trạng thái chạy bình thường
+            $id('qarea').innerHTML = `<div class="card center run-msg fade"><div style="font-size:42px">🏃💨</div><h3>Đang chạy<span class="dots">...</span></h3><p>Chuẩn bị! Chướng ngại vật phía trước</p></div>`; // Hiện thông báo đang chạy
+            const ob = document.createElement('div'); // Tạo thẻ div cho chướng ngại vật
+            ob.className = 'obs s' + q.l; // Gán class giao diện và kích thước theo màn
+            ob.id = 'ob'; // Đặt id để các hàm khác tìm thấy
+            ob.innerHTML = `<b>${q.o}</b><small>${q.ob}</small>`; // Gắn icon emoji và nhãn tên ngắn của chướng ngại vật
+            const W = tr.clientWidth; // Lấy chiều rộng thực tế của sân chạy (px)
+            ob.style.left = W + 'px'; // Đặt chướng ngại vật bắt đầu ngoài mép phải
+            tr.appendChild(ob); // Đưa chướng ngại vật vào sân chạy
+            void ob.offsetWidth; // Ép trình duyệt cập nhật bố cục (reflow) để transition left phía sau hoạt động mượt
+            const T = (W - STOP_X) / V; // Tính thời gian di chuyển (giây) = quãng đường / vận tốc
+            ob.style.transition = `left ${T}s linear`; // Đặt chuyển động đều theo chiều ngang
+            ob.style.left = STOP_X + 'px'; // Di chuyển chướng ngại vật tới vị trí dừng trước mặt nhân vật
+            arriveT = setTimeout(arrive, T * 1000); // Hẹn đúng lúc chướng ngại vật chạm tới thì gọi hàm arrive()
+            updateHud(); // Cập nhật thanh HUD
+        }
+
+        function arrive() { // Hàm chạy khi chướng ngại vật dừng trước mặt nhân vật: hiện câu hỏi và bắt đầu đếm giờ
+            const q = Q[i]; // Lấy câu hỏi hiện tại
+            const tr = $id('tr'); // Lấy sân chạy
+            const ob = $id('ob'); // Lấy chướng ngại vật
+            if (!tr || !ob) return; // Thoát an toàn nếu người chơi đã rời màn chơi
+            tr.classList.remove('run'); // Tạm dừng chạy
+            tr.classList.add('idle'); // Chuyển nhân vật sang tư thế đứng thở
+            ob.classList.add('alert'); // Cho chướng ngại vật rung cảnh báo
+            SFX.alert(); // Phát âm thanh cảnh báo
+            const w = document.createElement('div'); // Tạo nhãn cảnh báo nhỏ trên góc phải sân chạy
+            w.className = 'warn'; // Gán style cho nhãn cảnh báo
+            w.id = 'warn'; // Gán id để lúc trả lời xong thì xóa
+            w.textContent = '⚠️ Chướng ngại vật!'; // Nội dung cảnh báo
+            tr.appendChild(w); // Thêm nhãn vào sân chạy
+            TIME = LV[q.l].time; // Gán thời gian tối đa theo màn
+            tleft = TIME; // Bắt đầu đếm từ thời gian tối đa
+            answered = false; // Đặt trạng thái chưa trả lời
+            usedQ = 0; // Reset số trợ giúp đã dùng ở câu này
+            shieldOn = false; // Reset trạng thái khiên cho câu mới
+            $id('qarea').innerHTML = `<div class="card fade"><span class="tag">${q.t}</span><div class="bar timer"><i id="tb" style="width:100%"></i></div>
+ <div id="hb" class="helpbar">${helpBar()}</div><div class="q">${q.q}</div><div id="hint"></div><div id="opts">${q.a.map((x, k) => `<button class="opt" onclick="pick(${k})">${String.fromCharCode(65 + k)}. ${x}</button>`).join('')}</div><div id="fb"></div></div>`; // Hiển thị chủ đề, thanh giờ, nút trợ giúp, nội dung câu hỏi và 4 đáp án A/B/C/D
+            clearInterval(timer); // Xóa bộ đếm giờ cũ nếu còn chạy
+            timer = setInterval(() => { // Lặp lại mỗi 250ms (0.25 giây) để thanh thời gian tụt mượt
+                tleft -= 0.25; // Trừ đi 0.25 giây
+                const b = $id('tb'); // Lấy thanh thời gian
+                if (b) b.style.width = Math.max(0, tleft / TIME * 100) + '%'; // Cập nhật độ dài thanh thời gian theo %
+                if (tleft <= 5 && tleft > 0 && Math.abs(tleft % 1) < .01) SFX.tick(); // Khi còn <= 5 giây thì kêu tích tắc mỗi giây chẵn
+                if (tleft <= 0) { clearInterval(timer); pick(-1); } // Hết giờ thì dừng đếm và tự động gọi pick(-1) (tính là sai do hết giờ)
+            }, 250);
+        }
+        const HINTS = { "Lừa đảo (Phishing)": "Kẻ gian thường tạo cảm giác khẩn cấp. Hãy tự truy cập kênh chính thức thay vì bấm link.", "Mật khẩu": "Dài, ngẫu nhiên, trộn chữ hoa/thường/số/ký hiệu và không chứa thông tin cá nhân.", "Wi-Fi công cộng": "Mạng không mật khẩu dễ bị nghe lén. Giao dịch tiền nên dùng đường truyền riêng của bạn.", "Mạng xã hội": "Không chỉ họ tên, mã QR/mã vạch, số điện thoại và địa chỉ cũng có thể bị lợi dụng để mạo danh.", "Cập nhật phần mềm": "Bản cập nhật thường vá lỗ hổng bảo mật – nhưng chỉ lấy từ nguồn chính thức.", "Ứng dụng độc hại": "Cửa hàng ứng dụng chính thức có kiểm duyệt; file cài ngoài thì không.", "Quyền ứng dụng": "Ứng dụng chỉ nên xin quyền đúng với chức năng của nó.", "Liên kết rút gọn": "Phần thưởng bất ngờ + link lạ = rất đáng ngờ. Đừng bấm.", "USB lạ": "Thiết bị không rõ nguồn gốc có thể tự chạy mã độc khi cắm vào máy.", "Quyền riêng tư số": "Chỉ đưa thông tin nhạy cảm khi thật sự cần và cho đơn vị đáng tin cậy.", "Xác thực 2 lớp": "Mã bạn không yêu cầu = có người đang thử vào tài khoản của bạn.", "Mạo danh người thân": "Hãy xác minh bằng một kênh khác với kênh đang nhắn tin.", "Giả danh cơ quan chức năng": "Cơ quan chức năng không bắt chuyển tiền hay đọc OTP qua điện thoại.", "Sao lưu dữ liệu": "Có bản sao ở nơi khác thì không phải lo bị tống tiền. Nhớ nguyên tắc 3-2-1.", "Mã QR": "Đối chiếu tên người nhận hiển thị trước khi xác nhận thanh toán.", "Dùng lại mật khẩu": "Một chỗ lộ thì mọi nơi dùng chung đều nguy hiểm.", "Việc nhẹ lương cao": "Việc làm hợp pháp không thu tiền của bạn trước.", "Phần mềm điều khiển từ xa": "Ai điều khiển máy của bạn thì thao tác được như chính bạn.", "Sạc công cộng": "Cổng USB lạ có thể truyền dữ liệu chứ không chỉ truyền điện.", "Email đính kèm": "File nén có mật khẩu ghi sẵn trong email là chiêu qua mặt phần mềm diệt virus.", "Deepfake / AI": "Lợi nhuận quá cao + giục gấp + người nổi tiếng = hãy nghĩ tới AI giả mạo.", "Tráo SIM (SIM swap)": "Mất sóng đột ngột + thông báo lạ: phải báo nhà mạng và ngân hàng ngay.", "Dữ liệu và AI chatbot": "Dữ liệu nhập vào công cụ ngoài có thể không còn nằm trong tầm kiểm soát.", "Tiện ích mở rộng": "Quyền 'đọc mọi dữ liệu trên mọi trang' là quá rộng cho một tiện ích tải video.", "Spear phishing / BEC": "Yêu cầu bí mật, gấp, từ địa chỉ gần giống sếp: hãy xác minh qua kênh nội bộ.", "Ổ khóa HTTPS": "Ổ khóa chỉ cho biết đường truyền được mã hóa, không chứng minh trang là thật.", "Tấn công mệt mỏi MFA": "Thông báo đăng nhập dồn dập mà bạn không làm = đừng bấm chấp nhận.", "Quảng cáo tìm kiếm giả": "Kết quả đứng đầu chưa chắc là chính chủ. Dùng số in trên thẻ/app.", "Cấp quyền ứng dụng OAuth": "Quyền xin phải khớp với chức năng. Đọc/xóa toàn bộ Gmail là quá mức.", "Deepfake giọng nói": "Giọng quen chưa chắc là người thật. Gọi lại số cũ hoặc hỏi câu hỏi riêng." };
+        function helpBar() { // Hàm tạo HTML cho thanh 4 nút trợ giúp
+            const h = helps; // Rút gọn biến helps thành h
+            return `<button class="help" ${h.f && !answered ? '' : 'disabled'} onclick="useHelp('f')">🔀 50:50 <b>${h.f}</b></button><button class="help" ${h.t && !answered ? '' : 'disabled'} onclick="useHelp('t')">⏱ +10 giây <b>${h.t}</b></button><button class="help" ${h.h && !answered ? '' : 'disabled'} onclick="useHelp('h')">💡 Gợi ý <b>${h.h}</b></button><button class="help${shieldOn ? ' on' : ''}" ${h.s && !answered && !shieldOn ? '' : 'disabled'} onclick="useHelp('s')">🛡️ Khiên <b>${h.s}</b></button>`; // Nút tự động khóa (disabled) nếu hết lượt hoặc đã trả lời
+        }
+
+        function useHelp(k) { // Hàm xử lý khi người chơi bấm dùng 1 quyền trợ giúp (k = 'f', 't', 'h', hoặc 's')
+            if (answered || !helps[k]) return; // Nếu đã trả lời hoặc hết lượt dùng quyền này thì bỏ qua
+            const q = Q[i]; // Lấy câu hỏi hiện tại
+            helps[k]--; // Trừ 1 lượt sử dụng quyền trợ giúp k
+            usedQ++; // Tăng số trợ giúp đã dùng trong câu này (để tính trừ điểm)
+            SFX.click(); // Phát tiếng click
+            if (k === 'f') { // Nếu là quyền 50:50
+                const wr = shuffle(q.a.map((_, n) => n).filter(n => n !== q.c)).slice(0, 2); // Chọn ngẫu nhiên 2 đáp án sai
+                document.querySelectorAll('.opt').forEach((b, n) => { // Duyệt qua 4 nút đáp án
+                    if (wr.includes(n)) { // Nếu nút nằm trong 2 đáp án sai cần loại
+                        b.disabled = true; // Khóa nút đó lại
+                        b.style.opacity = .25; // Làm mờ đi
+                        b.style.textDecoration = 'line-through'; // Gạch ngang chữ
+                    }
+                });
+            }
+            if (k === 't') { tleft += 10; TIME += 10; } // Nếu là quyền +10 giây: cộng thêm 10 giây vào cả thời gian còn lại lẫn tổng thời gian
+            if (k === 'h') { // Nếu là quyền Gợi ý
+                $id('hint').innerHTML = `<div class="fb" style="border-color:#ffd24f">💡 <b>Gợi ý:</b> ${HINTS[q.t] || 'Hãy dừng lại và xác minh bằng kênh chính thức.'}</div>`; // Hiện hộp gợi ý tương ứng với chủ đề câu hỏi
+            }
+            if (k === 's') { // Nếu là quyền Khiên
+                shieldOn = true; // Bật cờ Khiên bảo vệ
+                popText('🛡️ Khiên bật!', '#6cc6ff'); // Hiện chữ nổi thông báo trên đầu nhân vật
+            }
+            $id('hb').innerHTML = helpBar(); // Vẽ lại thanh trợ giúp để cập nhật số lượt mới
+        }
+
+        function popText(txt, color) { // Hàm hiện chữ nổi bay lên trên nhân vật (vd: +15, 💥 -1 ❤️)
+            const t = $id('tr'); // Lấy sân chạy
+            const s = document.createElement('div'); // Tạo thẻ div chứa chữ nổi
+            s.className = 'pop'; // Gắn class animation bay lên và mờ dần
+            s.style.cssText = `left:70px;bottom:150px;color:${color}`; // Đặt vị trí phía trên nhân vật và màu chữ
+            s.textContent = txt; // Gán nội dung chữ
+            t.appendChild(s); // Đưa vào sân chạy
+            setTimeout(() => s.remove(), 1100); // Sau 1.1 giây (khi animation xong) thì tự xóa thẻ
+        }
+
+        function pick(k) { // Hàm xử lý khi người chơi chọn đáp án k (0..3) hoặc hết giờ (k = -1)
+            if (answered) return; // Tránh bấm đúp trả lời 2 lần
+            answered = true; // Đánh dấu đã trả lời
+            lastAnswer = k;
+            clearInterval(timer); // Dừng đồng hồ đếm ngược
+            const q = Q[i]; // Lấy câu hỏi hiện tại
+            const ok = k === q.c; // Kiểm tra xem đáp án chọn có đúng không
+            const shielded = shieldOn && !ok; // Kiểm tra xem Khiên có đứng ra đỡ đòn khi trả lời sai không
+            const hbx = $id('hb'); // Lấy thanh trợ giúp
+            const p = $id('p'); // Lấy nhân vật
+            const ob = $id('ob'); // Lấy chướng ngại vật
+            const tr = $id('tr'); // Lấy sân chạy
+            const wn = $id('warn'); // Lấy nhãn cảnh báo
+            if (wn) wn.remove(); // Xóa nhãn cảnh báo nếu còn
+            document.querySelectorAll('.opt').forEach((b, n) => { // Duyệt 4 nút đáp án
+                b.disabled = true; // Khóa toàn bộ nút sau khi đã chọn
+                if (n === q.c) b.classList.add('ok'); // Tô xanh đáp án đúng
+                else if (n === k) b.classList.add('bad'); // Tô đỏ đáp án sai mà người chơi vừa bấm
+            });
+            ob.classList.remove('alert'); // Ngừng rung chướng ngại vật
+            tr.classList.remove('idle'); // Bỏ trạng thái đứng yên
+            if (hbx) hbx.remove(); // Ẩn thanh trợ giúp
+            if (ok) { // Trường hợp trả lời ĐÚNG
+                const bonus = Math.round(tleft / TIME * 5); // Điểm thưởng tốc độ (tối đa 5 điểm)
+                const gain = Math.max(5, 10 + bonus + (streak >= 2 ? 5 : 0) + q.l * 2 - usedQ * 2); // Tổng điểm cộng (tối thiểu 5 điểm)
+                streak++; // Tăng chuỗi đúng liên tiếp
+                score += gain; // Cộng vào tổng điểm
+                correct++; // Tăng tổng số câu đúng
+                stat[q.l]++; // Tăng số câu đúng của màn hiện tại
+                SFX.jump(); // Phát tiếng nhảy
+                tr.classList.add('run'); // Cho nền chạy tiếp
+                p.className = 'jump'; // Kích hoạt animation nhảy qua chướng ngại vật
+                popText('+' + gain, '#2fe27a'); // Hiện điểm cộng màu xanh
+                fxTimers.push(setTimeout(() => { ob.style.transition = `left ${(STOP_X + 130) / (V * 2.2)}s linear`; ob.style.left = '-130px'; }, 200)); // Sau 0.2s thì đẩy chướng ngại vật lướt qua bên trái màn hình
+                fxTimers.push(setTimeout(() => { p.className = ''; ob.remove(); }, 1300)); // Sau 1.3s thì đáp đất về tư thế chạy và xóa chướng ngại vật
+            } else { // Trường hợp trả lời SAI hoặc HẾT GIỜ
+                streak = 0; // Đứt chuỗi đúng liên tiếp
+                if (!shielded) lives--; // Nếu không có Khiên đỡ thì trừ 1 mạng
+                SFX.hit(); // Phát tiếng va chạm
+                tr.classList.add('flash'); // Chớp màn hình màu đỏ
+                p.className = 'hit'; // Kích hoạt animation nhân vật vấp ngã
+                popText(shielded ? '🛡️ Khiên đỡ đòn!' : (k < 0 ? '⏰ Hết giờ! -1 ❤️' : '💥 -1 ❤️'), shielded ? '#6cc6ff' : '#ff4d6a'); // Hiện chữ nổi thông báo
+                fxTimers.push(setTimeout(() => ob.classList.add('knock'), 350)); // Cho chướng ngại vật văng ra
+                fxTimers.push(setTimeout(() => { if (lives > 0 || i < Q.length - 1) { tr.classList.add('run'); } p.className = ''; ob.remove(); }, 1100)); // Sau 1.1s thì nhân vật đứng dậy và xóa chướng ngại vật
+            }
+            const last = lives <= 0 || i === Q.length - 1; // Kiểm tra xem đã hết mạng hoặc xong câu cuối cùng chưa
+            const nextLv = !last && Q[i + 1].l !== q.l; // Kiểm tra xem câu tiếp theo có sang màn mới không
+            $id('fb').innerHTML = `<div class="fb"><b>${ok ? '✅ Chính xác! Bạn đã nhảy qua chướng ngại vật.' : (k < 0 ? '⏰ Hết giờ – bạn vấp ngã!' : '❌ Chưa đúng – bạn vấp ngã!') + (shielded ? ' 🛡️ Khiên đã đỡ giúp bạn, không mất ❤️.' : '')}</b><br>${q.e}</div>
+ <button class="btn" onclick="requestAiExplanation(this)">🤖 Giải thích sâu hơn với AI</button><div id="aiExplanation" class="ai-explanation" aria-live="polite"></div>
+ <div class="center"><button class="btn" onclick="${last ? 'end()' : (nextLv ? 'goLevel()' : 'spawn2()')}">${last ? 'Xem kết quả' : (nextLv ? 'Sang màn tiếp theo 🚀' : 'Chạy tiếp ➜')}</button></div>`; // Hiển thị giải thích kiến thức và nút đi tiếp phù hợp
+            updateHud(); // Cập nhật lại điểm, chuỗi, tim trên HUD
+        }
+
+        function spawn2() { // Hàm chuyển sang câu tiếp theo trong cùng màn
+            i++; // Tăng chỉ số câu hỏi lên 1
+            spawn(); // Sinh chướng ngại vật mới
+        }
+
+        function goLevel() { // Hàm chuyển sang màn chơi kế tiếp
+            SFX.click(); // Phát tiếng click
+            clearFx(); // Hủy hiệu ứng hẹn giờ cũ
+            i++; // Tăng chỉ số câu hỏi sang câu đầu màn mới
+            const o = document.querySelector('.obs'); // Tìm chướng ngại vật cũ nếu còn
+            if (o) o.remove(); // Xóa đi cho sạch
+            const tr = $id('tr'); // Lấy sân chạy
+            if (tr) { tr.classList.remove('idle', 'flash'); tr.classList.add('run'); } // Đảm bảo sân chạy và bước chạy nhân vật luôn liên tục khi chuyển màn
+            const p = $id('p'); // Lấy nhân vật
+            if (p) p.className = ''; // Gỡ trạng thái jump/hit nếu người chơi bấm chuyển màn sớm để chân không bị ngừng chạy
+            updateHud(); // Cập nhật HUD theo màn mới
+            levelIntro(); // Hiển thị màn hình giới thiệu màn mới
+        }
+
+        function confetti() { // Hàm tạo hiệu ứng mưa giấy màu chúc mừng chiến thắng
+            const cols = ['#ffd24f', '#ff6b81', '#4ff0c0', '#6cc6ff', '#b58bff', '#fff']; // Danh sách 6 màu giấy
+            for (let n = 0; n < 90; n++) { // Tạo 90 mảnh giấy rơi
+                const c = document.createElement('div'); // Tạo thẻ div đại diện cho 1 mảnh giấy
+                c.className = 'confetti'; // Gắn class animation rơi và xoay
+                c.style.left = Math.random() * 100 + 'vw'; // Vị trí ngang ngẫu nhiên trên toàn màn hình
+                c.style.background = cols[n % cols.length]; // Xoay vòng màu trong bảng màu
+                c.style.animationDuration = (2.5 + Math.random() * 3) + 's'; // Tốc độ rơi ngẫu nhiên (2.5..5.5s)
+                c.style.animationDelay = (Math.random() * 1.5) + 's'; // Độ trễ bắt đầu rơi ngẫu nhiên
+                c.style.borderRadius = n % 3 ? '2px' : '50%'; // Cứ 3 mảnh thì 1 mảnh hình tròn, 2 mảnh hình chữ nhật
+                document.body.appendChild(c); // Gắn mảnh giấy vào trang
+                setTimeout(() => c.remove(), 7500); // Sau 7.5s thì tự dọn dẹp khỏi DOM
+            }
+        }
+
+        function end() { // Hàm hiển thị màn hình tổng kết kết quả (thắng hoặc thua)
+            music(false); // Tắt nhạc nền
+            clearInterval(timer); // Dừng đồng hồ đếm ngược
+            clearTimeout(arriveT); // Hủy hẹn giờ chướng ngại vật nếu có
+            clearFx(); // Hủy hiệu ứng hẹn giờ cũ
+            const win = lives > 0; // Thắng nếu còn ít nhất 1 mạng
+            best = Math.max(best, score); // Cập nhật điểm kỷ lục cao nhất
+            let icon, praise, msg; // Khai báo biến biểu tượng, tiêu đề khen và lời nhắn
+            if (!win) { // Nếu hết mạng (thua)
+                icon = '💪'; praise = 'Suýt nữa thì về đích!';
+                msg = 'Bạn đã dừng bước ở chướng ngại ' + (i + 1) + '. Đừng nản nhé – hãy xem lại phần giải thích rồi thử sức lại, lần tới chắc chắn bạn sẽ làm tốt hơn!';
+            } else if (correct >= 12) { // Nếu thắng và đúng từ 12/15 câu trở lên
+                icon = '🏆'; praise = 'WOW! AMAZING! GOOD JOB!';
+                msg = 'Bạn đúng là một <b>chuyên gia bảo mật cừ khôi</b>! Phản xạ cực nhạy, xử lý tình huống chuẩn xác – hacker nhìn thấy bạn cũng phải bó tay rút lui! 😎🛡️';
+            } else if (correct >= 9) { // Nếu thắng và đúng 9..11 câu
+                icon = '🥇'; praise = 'WOW! GOOD JOB!';
+                msg = 'Tuyệt vời lắm! Bạn là một <b>công dân số an toàn và tỉnh táo</b>. Chỉ cần rèn thêm một chút nữa là đạt danh hiệu chuyên gia bảo mật cừ khôi rồi!';
+            } else { // Nếu thắng và đúng dưới 9 câu
+                icon = '👏'; praise = 'GOOD JOB! Về đích an toàn!';
+                msg = 'Chúc mừng bạn đã vượt qua đường đua! Hãy chơi lại thêm một vòng để nắm vững tất cả các tình huống và trở thành chuyên gia bảo mật cừ khôi nhé!';
+            }
+            if (win) { SFX.win(); confetti(); setTimeout(confetti, 2200); } // Thắng thì phát nhạc thắng và bắn pháo giấy 2 đợt
+            else SFX.lose(); // Thua thì phát nhạc thua
+            S().innerHTML = `<div class="card center fade">${win ? `<div class="cheer">${runnerSVG(hero)}</div>` : ''}<div class="trophy">${icon}</div>
+ <div class="praise">${praise}</div><div class="praise2">${msg}</div>
+ <p>Điểm: <b>${score}</b> · Kỷ lục: <b>${best}</b> · Đúng <b>${correct}/${Q.length}</b> · Còn ${hearts()}</p>
+ <table><tr><th>Màn</th><th>Số câu đúng</th></tr>${LV.map((L, n) => `<tr><td><span class="lvbadge b${n}">${L.badge}</span></td><td>${stat[n]}/${PER}</td></tr>`).join('')}</table>
+ <div class="form-row"><label for="scoreName">Tên trên bảng xếp hạng:</label><input id="scoreName" class="text-input" maxlength="20" autocomplete="nickname" value="${escapeHtml(playerName)}" placeholder="Tên của bạn"><button id="saveScoreButton" class="btn" onclick="saveScore()">Lưu điểm</button></div>
+ <p id="scoreStatus" class="status" aria-live="polite">${storageMessage ? escapeHtml(storageMessage) : ''}</p>
+ <div id="leaderboardResults">${leaderboardMarkup()}</div>
+ <div class="fb" style="text-align:left"><b>5 quy tắc vàng:</b><br>1. Dừng lại – nghi ngờ mọi yêu cầu khẩn cấp.<br>2. Không chia sẻ OTP, mật khẩu.<br>3. Mật khẩu mạnh, riêng biệt + xác thực 2 lớp.<br>4. Xác minh người gửi bằng kênh thứ hai.<br>5. Hạn chế đăng thông tin định danh; cập nhật & sao lưu thường xuyên.</div>
+ <button class="btn" onclick="music(false);start()">🔁 Chơi lại</button><button class="btn" style="background:#ffd24f" onclick="splash()">🏠 Về màn hình chính</button></div>`; // Render toàn bộ bảng tổng kết, 5 quy tắc vàng và 2 nút điều hướng
+            fetchLeaderboard();
+        }
+
+        splash(); // Gọi hàm splash() ngay khi mở trang để hiển thị màn hình chào đầu tiên
+    </script>
+</body>
+
+</html>
