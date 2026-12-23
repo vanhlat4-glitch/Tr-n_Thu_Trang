@@ -160,3 +160,64 @@ test('leaderboard rejects invalid player names or scores', async () => {
         fs.rmSync(tempDir, { recursive: true, force: true });
     }
 });
+
+test('Vercel serverless api handlers work with pre-parsed JSON bodies', async () => {
+    const healthHandler = require('./api/health');
+    const leaderboardHandler = require('./api/leaderboard');
+    const explainHandler = require('./api/explain');
+
+    function mockResponse() {
+        const res = {
+            headers: {},
+            statusCode: 200,
+            body: '',
+            setHeader(k, v) { this.headers[k] = v; },
+            writeHead(code, hdrs) {
+                this.statusCode = code;
+                if (hdrs) Object.assign(this.headers, hdrs);
+            },
+            end(chunk) { this.body = chunk || ''; }
+        };
+        return res;
+    }
+
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cyber-vercel-'));
+    const prevLb = process.env.LEADERBOARD_FILE;
+    const prevKey = process.env.AI_API_KEY;
+    const prevModel = process.env.AI_MODEL;
+    process.env.LEADERBOARD_FILE = path.join(tempDir, 'leaderboard.json');
+    process.env.AI_API_KEY = '';
+    process.env.AI_MODEL = 'test-serverless-model';
+    try {
+        const healthRes = mockResponse();
+        await healthHandler({ method: 'GET' }, healthRes);
+        assert.equal(healthRes.statusCode, 200);
+        assert.deepEqual(JSON.parse(healthRes.body), {
+            aiConfigured: false,
+            model: 'test-serverless-model'
+        });
+
+        const postRes = mockResponse();
+        await leaderboardHandler({
+            method: 'POST',
+            headers: { 'x-forwarded-for': '203.0.113.10, 10.0.0.1' },
+            body: { name: 'Trang', score: 210, correct: 13, total: 15 }
+        }, postRes);
+        assert.equal(postRes.statusCode, 201);
+        assert.equal(JSON.parse(postRes.body).rank, 1);
+
+        const getRes = mockResponse();
+        await leaderboardHandler({ method: 'GET' }, getRes);
+        assert.equal(getRes.statusCode, 200);
+        assert.equal(JSON.parse(getRes.body).totalPlayers, 1);
+
+        const explainRes = mockResponse();
+        await explainHandler({ method: 'POST', body: validPayload }, explainRes);
+        assert.equal(explainRes.statusCode, 503);
+    } finally {
+        if (prevLb === undefined) delete process.env.LEADERBOARD_FILE; else process.env.LEADERBOARD_FILE = prevLb;
+        if (prevKey === undefined) delete process.env.AI_API_KEY; else process.env.AI_API_KEY = prevKey;
+        if (prevModel === undefined) delete process.env.AI_MODEL; else process.env.AI_MODEL = prevModel;
+        fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+});
